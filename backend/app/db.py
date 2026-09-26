@@ -1,0 +1,66 @@
+"""SQLAlchemy engine setup, SQLite safety hooks, and request-scoped sessions."""
+
+from pathlib import Path
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from .config import get_settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+SQLITE_BUSY_TIMEOUT_MS = 30_000
+
+
+def enable_sqlite_foreign_keys(target) -> None:
+    """SQLite ignores FOREIGN KEY constraints (including ON DELETE CASCADE) unless enabled on every connection.
+
+    The same hook sets the per-connection busy timeout (a long import must not fail other requests with "database is
+    locked" after the 5-second driver default) and, when enabled and the database is a file, write-ahead logging."""
+    if target.dialect.name != "sqlite":
+        return
+    database = target.url.database
+    use_wal = get_settings().sqlite_wal_enabled and bool(database) and database != ":memory:" and not database.startswith("file:")
+
+    @event.listens_for(target, "connect")
+    def _enable(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute(f"PRAGMA busy_timeout={SQLITE_BUSY_TIMEOUT_MS}")
+        if use_wal:
+            cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.close()
+
+
+def _engine():
+    settings = get_settings()
+    url = settings.database_url
+    parsed = make_url(url)
+    is_sqlite = parsed.get_backend_name() == "sqlite"
+    if is_sqlite and parsed.database and parsed.database != ":memory:" and not parsed.database.startswith("file:"):
+        Path(parsed.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
+    if settings.sqlite_encryption_enabled:
+        if parsed.query or not parsed.database or parsed.database == ":memory:" or parsed.database.startswith("file:"):
+            raise RuntimeError("SQLCipher requires CYBERSHADOW_DATABASE_URL to be a regular on-disk SQLite path without URI options")
+        try:
+            import sqlcipher3  # noqa: F401
+        except ImportError as exc:
+            raise RuntimeError("Whole-database encryption is enabled, but the sqlcipher3 driver is unavailable; install backend requirements") from exc
+        url = URL.create("sqlite+pysqlcipher", username="", password=settings.sqlite_encryption_secret, database=parsed.database)
+    created = create_engine(url, connect_args={"check_same_thread": False} if is_sqlite else {})
+    enable_sqlite_foreign_keys(created)
+    return created
+
+
+engine = _engine()
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
