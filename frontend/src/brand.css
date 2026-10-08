@@ -1,0 +1,322 @@
+/* ==========================================================================
+   CyberShadow — Oxblood brand layer
+   Loaded last (after manual.css). Brand colour: #7F0002.
+   - The sidebar rail IS the brand colour in both themes.
+   - Neutrals are warm and red-tinted instead of green-gray.
+   - Structural rules (the heavy 1-2px lines) take the brand colour.
+   - Chrome text no longer drops below ~10px.
+   Remove the `import './brand.css'` line in main.tsx to revert everything here.
+   ========================================================================== */
+
+:root {
+  --brand: #7f0002;
+  --brand-hover: #650002;
+  --brand-deep: #4d0001;
+  --brand-tint: rgba(127, 0, 2, 0.06);
+  --brand-tint-strong: rgba(127, 0, 2, 0.11);
+  --brand-line: rgba(127, 0, 2, 0.3);
+  --brand-text: #7f0002;
+
+  --rail: #7f0002;
+  --rail-soft: #690002;
+  --rail-ink: #fff4f2;
+  --rail-faint: rgba(255, 236, 233, 0.76);
+  --rail-line: rgba(255, 255, 255, 0.2);
+
+  --ground: #ece5e2;
+  --surface: #fdfbfa;
+  --surface-2: #f6f0ee;
+  --surface-3: #ede4e1;
+  --paper: #f9f5f3;
+  --border: #ddd1ce;
+  --border-strong: #c2b2ae;
+  --rule: #e9dfdc;
+  --fg: #211615;
+  --fg-soft: #3a2926;
+  --muted: #5d4a47;
+  --faint: #735d59;
+  --inverse: #f9f5f3;
+  --folio: #ecd8d4;
+  --tab-active: var(--surface);
+  --tab-active-ink: #211615;
+  --ink-rule: #7f0002;
+
+  --bad-text: #8a1416;
+  --focus: #7f0002;
+  --focus-ring: rgba(127, 0, 2, 0.2);
+
+  --shadow-sm: 0 1px 0 rgba(48, 12, 10, 0.05);
+  --shadow: 0 1px 2px rgba(48, 12, 10, 0.07);
+  --shadow-lg: 0 14px 34px rgba(48, 12, 10, 0.16);
+  --shadow-overlay: 0 26px 64px rgba(48, 12, 10, 0.28);
+  --press-shadow: inset 0 1px 2px rgba(48, 12, 10, 0.16);
+
+  --sidebar-w: 248px;
+}
+
+:root[data-theme='dark'] {
+  --brand: #7f0002;
+  --brand-hover: #9a0a0c;
+  --brand-deep: #650002;
+  --brand-tint: rgba(190, 30, 34, 0.2);
+  --brand-tint-strong: rgba(190, 30, 34, 0.32);
+  --brand-line: rgba(255, 154, 154, 0.34);
+  --brand-text: #ffa5a4;
+
+  --rail: #7f0002;
+  --rail-soft: #690002;
+  --rail-ink: #fff4f2;
+  --rail-faint: rgba(255, 236, 233, 0.76);
+  --rail-line: rgba(255, 255, 255, 0.2);
+
+  --ground: #100707;
+  --surface: #1a0d0d;
+  --surface-2: #221212;
+  --surface-3: #2b1717;
+  --paper: #170b0b;
+  --border: #3a1f1f;
+  --border-strong: #5a3434;
+  --rule: #2a1717;
+  --fg: #f6ecea;
+  --fg-soft: #e3d3d0;
+  --muted: #bfa7a3;
+  --faint: #a38b87;
+  --inverse: #170b0b;
+  --folio: #3a1717;
+  --tab-active: var(--surface);
+  --tab-active-ink: #f6ecea;
+  --ink-rule: #b01c20;
+
+  --bad-text: #ff9b9b;
+  --focus: #ffaaa8;
+  --focus-ring: rgba(255, 170, 168, 0.24);
+
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.45);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 38px rgba(0, 0, 0, 0.55);
+  --shadow-overlay: 0 30px 74px rgba(0, 0, 0, 0.68);
+  --press-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* ── Rail: hardcoded green-gray text from manual.css, retuned for the red rail ── */
+
+.sidebar .nav-item {
+  color: rgba(255, 244, 242, 0.88);
+}
+
+.sidebar .nav-item .nav-no {
+  color: rgba(255, 226, 222, 0.72);
+}
+
+.sidebar .nav-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.sidebar .nav-item:hover .nav-no {
+  color: #fff;
+}
+
+.sidebar .nav-item kbd {
+  border-color: rgba(255, 255, 255, 0.38);
+  color: rgba(255, 236, 233, 0.84);
+}
+
+.sidebar .nav-item.is-active .nav-no {
+  color: var(--brand-text);
+}
+
+.sidebar .avatar {
+  background: var(--rail-ink);
+  color: var(--brand);
+}
+
+.sidebar-close:hover,
+.sidebar-foot .icon-btn:hover {
+  border-color: var(--rail-line);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ── Login story panel sits on the rail colour ── */
+
+.login-story {
+  border-top-color: var(--rail-ink);
+}
+
+.login-story-copy h1 em {
+  color: rgba(255, 240, 238, 0.82);
+}
+
+.login-story-copy > p:last-child {
+  color: rgba(255, 240, 238, 0.86);
+}
+
+.login-promises li > b {
+  color: var(--rail-ink);
+}
+
+.login-promises strong {
+  color: #fff;
+}
+
+.login-promises small {
+  color: rgba(255, 236, 233, 0.82);
+}
+
+/* ── Brand-coloured structure: the heavy ruled lines ── */
+
+.topbar {
+  border-bottom: 2px solid var(--ink-rule);
+}
+
+.page-head,
+.console-head,
+.login-intro,
+.security-page-head,
+.firewall-page-head {
+  border-bottom-color: var(--ink-rule);
+}
+
+.ask-composer,
+.suggestions-head,
+.panel,
+.admin-section,
+.table,
+.stat-row,
+.stat-grid,
+.register,
+.upload-panel,
+.empty-state,
+.ask-empty-state,
+.answer-request,
+.chat-shell,
+.chat-compose,
+.chat-unavailable,
+.chat-requirements,
+.chat-enable-steps,
+.assistant-intro,
+.assistant-form,
+.assistant-msg.user,
+.assistant-page .rail-card,
+.rail-card,
+.settings-nav,
+.security-controls,
+.security-evidence,
+.palette-search {
+  border-top-color: var(--ink-rule);
+}
+
+.palette-search {
+  border-bottom-color: var(--ink-rule);
+}
+
+.command-palette {
+  border-top-color: var(--brand);
+}
+
+.assistant-msg.user {
+  box-shadow: -3px 0 0 var(--ink-rule);
+}
+
+/* ── Controls ── */
+
+:root[data-theme='dark'] .btn-primary {
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 168, 0.3);
+}
+
+:root[data-theme='dark'] .dot-bad {
+  background: var(--brand-text);
+}
+
+.scrim,
+.palette-backdrop,
+.backdrop {
+  background: rgba(24, 4, 4, 0.58);
+}
+
+/* ── Legibility floor: shell, Ask, login and shared atoms were set at 7.5-9.5px ── */
+
+.brand-sub,
+.nav-group-label,
+.sidebar-edition,
+.user-text small,
+.login-story-word small,
+.login-edition,
+.login-story-foot,
+.login-foot,
+.login-form-no,
+.field label,
+.field legend,
+.eyebrow-label,
+.tag,
+.mode-pill,
+.request-tag,
+.suggestions-head,
+.leaf-pin,
+.leaf-stamp,
+.console-stamp,
+.answer-foot,
+.table th,
+.register-head,
+.deployment-grid dt {
+  font-size: 10.5px;
+}
+
+.brand-sub {
+  letter-spacing: 0.08em;
+}
+
+.nav-item .nav-no,
+.mobile-nav-item b,
+kbd,
+.command-center kbd,
+.locator-note,
+.workspace-status,
+.ask-history-control,
+.composer-hint,
+.suggestion-no,
+.ask-footnote,
+.stage,
+.btn-sm,
+.text-btn,
+.segmented button,
+.privacy-pill,
+.leaf-meta,
+.leaf-foot,
+.leaf-name {
+  font-size: 10.5px;
+}
+
+.btn {
+  font-size: 11px;
+}
+
+.locator-tab,
+.locator-no {
+  font-size: 11px;
+}
+
+.mobile-nav-item {
+  font-size: 10px;
+}
+
+/* ── Small screens: a closed drawer must not be reachable by keyboard or screen reader ── */
+
+@media (max-width: 860px) {
+  .sidebar {
+    visibility: hidden;
+    transition: transform 220ms var(--ease), visibility 0s linear 220ms;
+  }
+
+  .sidebar.is-open {
+    visibility: visible;
+    transition: transform 220ms var(--ease), visibility 0s linear 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar.is-open {
+    transition: none;
+  }
+}

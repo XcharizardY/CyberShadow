@@ -1,0 +1,196 @@
+/* Keep first-run sign-in legible and fully in view in the native app window. */
+.login-page {
+  min-height: 100dvh;
+  padding: clamp(18px, 3vh, 36px) clamp(20px, 4vw, 56px);
+  scroll-padding-block: 20px;
+}
+
+.login-shell {
+  width: min(1080px, 100%);
+  min-height: min(660px, calc(100dvh - 2 * clamp(18px, 3vh, 36px)));
+  border-radius: 14px;
+}
+
+.login-story {
+  justify-content: space-between;
+  gap: clamp(22px, 4vh, 40px);
+  padding: clamp(28px, 3.5vw, 46px);
+}
+
+.login-story-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.login-story-mark .brand-mark,
+.login-story-mark .brand-mark img {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.login-story-word small {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.login-story-copy h1 {
+  max-width: 14ch;
+  font-size: clamp(34px, 3.8vw, 50px);
+}
+
+.login-story-copy {
+  padding: 0;
+}
+
+.login-story-copy > p:last-child {
+  max-width: 48ch;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.login-promises {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 16px;
+}
+
+.login-promises li {
+  display: block;
+  padding: 0 12px 0 0;
+  border: 0;
+}
+
+.login-promises li + li {
+  padding-left: 12px;
+  border-left: 1px solid var(--rail-line);
+}
+
+.login-promises strong {
+  font-size: 12px;
+}
+
+.login-promises small {
+  font-size: 11px;
+}
+
+.login-card {
+  gap: 18px;
+  padding: clamp(28px, 4vw, 48px);
+}
+
+.login-intro h2 {
+  font-size: clamp(30px, 3vw, 36px);
+}
+
+.login-intro p {
+  max-width: 42ch;
+  font-size: 13.5px;
+}
+
+.login-fields {
+  gap: 16px;
+}
+
+.login-card .field label {
+  font-size: 12px;
+}
+
+.login-card input,
+.login-card .btn-block {
+  min-height: 46px;
+}
+
+.login-foot {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    padding: 20px;
+  }
+
+  .login-shell {
+    width: min(620px, 100%);
+    min-height: 0;
+  }
+
+  .login-story {
+    gap: 22px;
+    padding: 28px;
+  }
+
+  .login-promises {
+    display: none;
+  }
+
+  .login-card {
+    gap: 18px;
+    padding: 30px 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-page {
+    min-height: 100svh;
+    padding: 0;
+  }
+
+  .login-shell {
+    min-height: 100svh;
+  }
+
+  .login-story {
+    gap: 18px;
+    padding: 24px 22px;
+  }
+
+  .login-story-copy h1 {
+    max-width: 15ch;
+    font-size: clamp(29px, 8vw, 36px);
+  }
+
+  .login-card {
+    gap: 18px;
+    padding: 28px 22px max(30px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 720px) and (min-width: 861px) {
+  .login-shell {
+    min-height: 0;
+  }
+
+  .login-story {
+    gap: 18px;
+  }
+
+  .login-promises {
+    gap: 10px 16px;
+  }
+
+  .login-card {
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-page *,
+  .login-page *::before,
+  .login-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* The assistant composer removes the default focus shadow, so keep a visible keyboard ring. */
+.assistant-form textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
