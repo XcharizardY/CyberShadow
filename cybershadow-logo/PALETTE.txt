@@ -1,0 +1,5 @@
+charcoal #3A3D40
+grey #8A8D90  (traces/shadow on charcoal + dark bg)
+trace-on-paper #5B5F63  (traces on paper variant)
+oxblood #7A0F14
+paper #F2EFE8
