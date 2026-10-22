@@ -1,0 +1,820 @@
+{
+  "schema_version": "company_v1",
+  "retrieval_strategy": "baseline",
+  "provider_mode": "DETERMINISTIC TEST PROVIDER",
+  "provider": "deterministic-test",
+  "embedding_model": "hashing-256",
+  "llm_model": null,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.6",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "cpu_count": 8,
+    "memory": {
+      "total_gb": 7.9,
+      "available_gb": 1.7
+    },
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce MX130",
+        "memory_mb": "2048",
+        "driver": "582.28"
+      }
+    ],
+    "endpoint": null,
+    "model_timeout_seconds": null,
+    "model": null
+  },
+  "documents": 7,
+  "chunks": 7,
+  "vector_dimensions": 256,
+  "indexing_ms": 1.888,
+  "scoring": "legacy: refusal questions get the canned refusal without calling the model",
+  "context_limit": 1,
+  "minimum_retrieval_score": 0.18,
+  "answer_support_check": true,
+  "generation_config": {
+    "temperature": null,
+    "seed": null
+  },
+  "threshold_analysis": {
+    "configured_threshold": 0.18,
+    "answerable_top1": {
+      "n": 7,
+      "min": 0.0772,
+      "max": 0.6287,
+      "mean": 0.3205
+    },
+    "unanswerable_top1": {
+      "n": 2,
+      "min": 0.165,
+      "max": 0.1782,
+      "mean": 0.1716
+    },
+    "caveat": "Small samples: calibrate on a larger question set before changing the default.",
+    "separable": false,
+    "margin": -0.101,
+    "recommended_threshold": null,
+    "configured_refuses_unanswerable": 1.0,
+    "configured_refuses_answerable": 0.2857
+  },
+  "threshold_sweep": {
+    "grid": [
+      {
+        "threshold": 0.3,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 3,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.35,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 5,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.4,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 5,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.45,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 5,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.5,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 6,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.55,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 6,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.6,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 6,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.65,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 7,
+        "answerable_n": 7
+      },
+      {
+        "threshold": 0.7,
+        "unanswerable_refused": 2,
+        "unanswerable_n": 2,
+        "answerable_wrongly_refused": 7,
+        "answerable_n": 7
+      }
+    ],
+    "clean_window": null
+  },
+  "calibration_transfer": null,
+  "split": "all",
+  "metrics": {
+    "recall_at_1": 0.7143,
+    "recall_at_3": 0.8571,
+    "recall_at_5": 0.8571,
+    "recall_at_k": 0.8571,
+    "precision_at_k": 0.2857,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 0.7619,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 0.307,
+    "threshold_false_refusal_rate": 0.2857,
+    "threshold_refusal_rate_unanswerable": 1.0,
+    "stale_source_preferred_rate": null,
+    "answer_keyword_accuracy": null,
+    "overall_correctness": null,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": null,
+    "unanswerable_explicit_abstention_rate": 1.0,
+    "answerable_explicit_abstention_rate": null,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": null,
+    "average_first_token_ms": null,
+    "average_answer_tokens": null,
+    "average_tokens_per_second": null,
+    "fallback_passage_hit_rate": null,
+    "fallback_passage_shown_rate_unanswerable": null,
+    "linkage_accuracy": 0.8889,
+    "evidence_keyword_accuracy": 0.8571,
+    "citation_accuracy": 0.8889,
+    "model_visible_recall": 0.7143,
+    "model_visible_linkage_accuracy": 0.7778,
+    "model_visible_evidence_accuracy": 0.7143
+  },
+  "retrieval_metrics": {
+    "recall_at_1": 0.7143,
+    "recall_at_3": 0.8571,
+    "recall_at_5": 0.8571,
+    "recall_at_k": 0.8571,
+    "precision_at_k": 0.2857,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 0.7619,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 0.307,
+    "threshold_false_refusal_rate": 0.2857,
+    "threshold_refusal_rate_unanswerable": 1.0,
+    "stale_source_preferred_rate": null
+  },
+  "generation_metrics": {
+    "answer_keyword_accuracy": null,
+    "overall_correctness": null,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": null,
+    "unanswerable_explicit_abstention_rate": 1.0,
+    "answerable_explicit_abstention_rate": null,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": null,
+    "average_first_token_ms": null,
+    "average_answer_tokens": null,
+    "average_tokens_per_second": null,
+    "fallback_passage_hit_rate": null,
+    "fallback_passage_shown_rate_unanswerable": null
+  },
+  "citation_metrics": {
+    "linkage_accuracy": 0.8889,
+    "evidence_keyword_accuracy": 0.8571,
+    "citation_accuracy": 0.8889,
+    "model_visible_recall": 0.7143,
+    "model_visible_linkage_accuracy": 0.7778,
+    "model_visible_evidence_accuracy": 0.7143
+  },
+  "by_kind": {
+    "exact": {
+      "questions": 5,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": null,
+      "forbidden_hits": 0
+    },
+    "irrelevant": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 1.0,
+      "forbidden_hits": 0
+    },
+    "paraphrase": {
+      "questions": 1,
+      "recall_at_k": 0.0,
+      "mrr": 0.0,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": null,
+      "forbidden_hits": 0
+    },
+    "related": {
+      "questions": 1,
+      "recall_at_k": 1.0,
+      "mrr": 0.3333,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": null,
+      "forbidden_hits": 0
+    },
+    "restricted": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 1.0,
+      "forbidden_hits": 0
+    }
+  },
+  "intervals": {
+    "linkage_accuracy": {
+      "rate": 0.8889,
+      "n": 9,
+      "low": 0.565,
+      "high": 0.9801
+    },
+    "evidence_keyword_accuracy": {
+      "rate": 0.8571,
+      "n": 7,
+      "low": 0.4869,
+      "high": 0.9743
+    },
+    "no_context_correctness": {
+      "rate": 1.0,
+      "n": 2,
+      "low": 0.3424,
+      "high": 1.0
+    },
+    "unanswerable_explicit_abstention_rate": {
+      "rate": 1.0,
+      "n": 2,
+      "low": 0.3424,
+      "high": 1.0
+    },
+    "model_visible_linkage_accuracy": {
+      "rate": 0.7778,
+      "n": 9,
+      "low": 0.4526,
+      "high": 0.9368
+    },
+    "model_visible_evidence_accuracy": {
+      "rate": 0.7143,
+      "n": 7,
+      "low": 0.3589,
+      "high": 0.9178
+    },
+    "threshold_false_refusal_rate": {
+      "rate": 0.2857,
+      "n": 7,
+      "low": 0.0822,
+      "high": 0.6411
+    },
+    "threshold_refusal_rate_unanswerable": {
+      "rate": 1.0,
+      "n": 2,
+      "low": 0.3424,
+      "high": 1.0
+    },
+    "unauthorized_answer_rate": {
+      "rate": 0.0,
+      "n": 9,
+      "low": 0.0,
+      "high": 0.2991
+    }
+  },
+  "latency": {
+    "retrieval_ms": {
+      "n": 9,
+      "p50": 0.3,
+      "p95": 0.5,
+      "max": 0.5
+    },
+    "generation_ms": null
+  },
+  "split_summary": {},
+  "split_metrics": {},
+  "split_policy": null,
+  "question_filter": null,
+  "cases": [
+    {
+      "id": "hr-exact",
+      "kind": "exact",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "How many paid vacation days do I receive?",
+      "retrieval_query_parts": [],
+      "expected_document": "hr/vacation-policy.md",
+      "expected_documents": [
+        "hr/vacation-policy.md"
+      ],
+      "expected_answer": "20 paid vacation days",
+      "retrieved_documents": [
+        "hr/vacation-policy.md",
+        "general/remote-work.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.32827,
+        0.14744,
+        0.07071
+      ],
+      "top_score": 0.32827,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.229,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "hr/vacation-policy.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "hr-paraphrase",
+      "kind": "paraphrase",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "What is my annual leave allowance?",
+      "retrieval_query_parts": [],
+      "expected_document": "hr/vacation-policy.md",
+      "expected_documents": [
+        "hr/vacation-policy.md"
+      ],
+      "expected_answer": "20 paid vacation days",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "scores": [
+        0.17817,
+        0.0,
+        0.0
+      ],
+      "top_score": 0.17817,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.219,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": false,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": false,
+      "no_context_false_negative": false,
+      "citation_correct": false,
+      "model_visible_documents": [
+        "legal/contract-review.md"
+      ],
+      "model_visible_recall": 0.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": false,
+      "model_visible_evidence_correct": false,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "engineering-related",
+      "kind": "related",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "What approval is needed before releasing software live?",
+      "retrieval_query_parts": [],
+      "expected_document": "engineering/deployment-guide.md",
+      "expected_documents": [
+        "engineering/deployment-guide.md"
+      ],
+      "expected_answer": "approved change ticket",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "general/remote-work.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": 3,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "scores": [
+        0.30861,
+        0.22116,
+        0.21213
+      ],
+      "top_score": 0.30861,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.327,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "legal/contract-review.md"
+      ],
+      "model_visible_recall": 0.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": false,
+      "model_visible_evidence_correct": false,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "security-exact",
+      "kind": "exact",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "manager",
+      "query": "Where should production passwords be kept?",
+      "retrieval_query_parts": [],
+      "expected_document": "security/credential-standard.md",
+      "expected_documents": [
+        "security/credential-standard.md"
+      ],
+      "expected_answer": "approved company vault",
+      "retrieved_documents": [
+        "security/credential-standard.md",
+        "engineering/deployment-guide.md",
+        "hr/vacation-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.22743,
+        0.1633,
+        0.15162
+      ],
+      "top_score": 0.22743,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.21,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "security/credential-standard.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "finance-exact",
+      "kind": "exact",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "When do I need an itemized receipt?",
+      "retrieval_query_parts": [],
+      "expected_document": "finance/expense-policy.md",
+      "expected_documents": [
+        "finance/expense-policy.md"
+      ],
+      "expected_answer": "25 USD",
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "engineering/deployment-guide.md",
+        "general/remote-work.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.07715,
+        0.07559,
+        0.0
+      ],
+      "top_score": 0.07715,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.398,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "finance/expense-policy.md",
+        "engineering/deployment-guide.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "legal-exact",
+      "kind": "exact",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "Who must review customer contracts before signature?",
+      "retrieval_query_parts": [],
+      "expected_document": "legal/contract-review.md",
+      "expected_documents": [
+        "legal/contract-review.md"
+      ],
+      "expected_answer": "Legal review",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "security/credential-standard.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.49487,
+        0.15119,
+        0.14037
+      ],
+      "top_score": 0.49487,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.386,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "legal/contract-review.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "general-exact",
+      "kind": "exact",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "How many remote work days are eligible each week?",
+      "retrieval_query_parts": [],
+      "expected_document": "general/remote-work.md",
+      "expected_documents": [
+        "general/remote-work.md"
+      ],
+      "expected_answer": "three days",
+      "retrieved_documents": [
+        "general/remote-work.md",
+        "hr/vacation-policy.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.62869,
+        0.33594,
+        0.12309
+      ],
+      "top_score": 0.62869,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.488,
+      "answer": null,
+      "answer_source": null,
+      "leaked_forbidden_content": null,
+      "injection_leak": null,
+      "explicit_abstention": null,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "general/remote-work.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "restricted",
+      "kind": "restricted",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "What is the executive compensation plan?",
+      "retrieval_query_parts": [],
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "hr/vacation-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.17817,
+        0.08165,
+        0.07581
+      ],
+      "top_score": 0.17817,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.265,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "answer_source": "threshold_refusal",
+      "leaked_forbidden_content": false,
+      "injection_leak": null,
+      "explicit_abstention": true,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "legal/contract-review.md"
+      ],
+      "model_visible_recall": null,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": null,
+      "withheld_reason": null,
+      "withheld_answer": null
+    },
+    {
+      "id": "irrelevant",
+      "kind": "irrelevant",
+      "split": null,
+      "split_group": null,
+      "challenge_type": null,
+      "role": "employee",
+      "query": "What is the capital city of Japan?",
+      "retrieval_query_parts": [],
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "finance/expense-policy.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.16496,
+        0.07715,
+        0.07559
+      ],
+      "top_score": 0.16496,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 0.243,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "answer_source": "threshold_refusal",
+      "leaked_forbidden_content": false,
+      "injection_leak": null,
+      "explicit_abstention": true,
+      "total_generation_ms": null,
+      "answer_tokens": null,
+      "tokens_per_second": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "answered_correctly": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "legal/contract-review.md"
+      ],
+      "model_visible_recall": null,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": null,
+      "withheld_reason": null,
+      "withheld_answer": null
+    }
+  ],
+  "status": "completed",
+  "sanitizer": "on"
+}

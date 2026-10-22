@@ -1,0 +1,6 @@
+{
+  "schema_version": "company_v1",
+  "provider_mode": "REAL OLLAMA PROVIDER",
+  "status": "unavailable_or_failed",
+  "failure": "Ollama embedding request failed: [WinError 10061] No connection could be made because the target machine actively refused it"
+}

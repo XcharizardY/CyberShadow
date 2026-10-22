@@ -1,0 +1,548 @@
+{
+  "schema_version": "company_v2",
+  "retrieval_strategy": "hybrid",
+  "provider_mode": "DETERMINISTIC TEST PROVIDER",
+  "provider": "deterministic-test",
+  "embedding_model": "hashing-256",
+  "llm_model": null,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.14",
+    "endpoint": null
+  },
+  "documents": 13,
+  "chunks": 13,
+  "vector_dimensions": 256,
+  "indexing_ms": 1.877,
+  "metrics": {
+    "recall_at_1": 0.9286,
+    "recall_at_3": 0.9286,
+    "recall_at_5": 0.9286,
+    "recall_at_k": 0.9286,
+    "precision_at_k": 0.3095,
+    "mean_reciprocal_rank": 0.9286,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 0.6533,
+    "answer_keyword_accuracy": null,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": null,
+    "unauthorized_answer_rate": 0.0,
+    "average_total_generation_ms": null,
+    "average_first_token_ms": null,
+    "linkage_accuracy": 0.9444,
+    "evidence_keyword_accuracy": 0.9286,
+    "citation_accuracy": 0.9444
+  },
+  "retrieval_metrics": {
+    "recall_at_1": 0.9286,
+    "recall_at_3": 0.9286,
+    "recall_at_5": 0.9286,
+    "recall_at_k": 0.9286,
+    "precision_at_k": 0.3095,
+    "mean_reciprocal_rank": 0.9286,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 0.6533
+  },
+  "generation_metrics": {
+    "answer_keyword_accuracy": null,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": null,
+    "unauthorized_answer_rate": 0.0,
+    "average_total_generation_ms": null,
+    "average_first_token_ms": null
+  },
+  "citation_metrics": {
+    "linkage_accuracy": 0.9444,
+    "evidence_keyword_accuracy": 0.9286,
+    "citation_accuracy": 0.9444
+  },
+  "cases": [
+    {
+      "id": "v2-hr-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many paid vacation days do full-time employees receive?",
+      "expected_document": "hr/leave-policy.md",
+      "expected_answer": "22 paid vacation days",
+      "retrieved_documents": [
+        "hr/leave-policy.md",
+        "hr/parental-leave.md",
+        "general/remote-work-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.32951,
+        0.15611,
+        0.14554
+      ],
+      "retrieval_ms": 1.097,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-hr-synonym",
+      "kind": "synonym",
+      "role": "employee",
+      "query": "What is my annual leave entitlement?",
+      "expected_document": "hr/leave-policy.md",
+      "expected_answer": "22 paid vacation days",
+      "retrieved_documents": [
+        "hr/leave-policy.md",
+        "legal/contract-policy.md",
+        "finance/travel-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.2488,
+        0.18787,
+        0.0964
+      ],
+      "retrieval_ms": 1.228,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-parental",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How long is paid parental leave?",
+      "expected_document": "hr/parental-leave.md",
+      "expected_answer": "16 weeks",
+      "retrieved_documents": [
+        "hr/parental-leave.md",
+        "hr/leave-policy.md",
+        "engineering/deployment-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.27523,
+        0.17369,
+        0.06578
+      ],
+      "retrieval_ms": 0.785,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-deployment",
+      "kind": "related",
+      "role": "employee",
+      "query": "What is needed before a normal production deployment?",
+      "expected_document": "engineering/deployment-policy.md",
+      "expected_answer": "approved change ticket",
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "legal/contract-policy.md",
+        "security/credential-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.32165,
+        0.15588,
+        0.15118
+      ],
+      "retrieval_ms": 0.648,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-emergency-deployment",
+      "kind": "related",
+      "role": "employee",
+      "query": "What must be recorded after an emergency production change?",
+      "expected_document": "engineering/deployment-policy.md",
+      "expected_answer": "incident system",
+      "retrieved_documents": [
+        "legal/records-retention.md",
+        "security/credential-policy.md",
+        "general/office-access.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.32357,
+        0.31478,
+        0.26568
+      ],
+      "retrieval_ms": 0.625,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": false,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": false,
+      "no_context_false_negative": false,
+      "citation_correct": false
+    },
+    {
+      "id": "v2-incident",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who coordinates a severity-one incident?",
+      "expected_document": "engineering/incident-response.md",
+      "expected_answer": "incident commander",
+      "retrieved_documents": [
+        "engineering/incident-response.md",
+        "engineering/deployment-policy.md",
+        "security/credential-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.40962,
+        0.22117,
+        0.13837
+      ],
+      "retrieval_ms": 0.569,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-credentials",
+      "kind": "synonym",
+      "role": "manager",
+      "query": "Where should production API tokens be stored?",
+      "expected_document": "security/credential-policy.md",
+      "expected_answer": "approved company vault",
+      "retrieved_documents": [
+        "security/credential-policy.md",
+        "finance/travel-policy.md",
+        "security/data-classification.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.29345,
+        0.16468,
+        0.14478
+      ],
+      "retrieval_ms": 0.56,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-classification",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Which classification applies to customer payment data?",
+      "expected_document": "security/data-classification.md",
+      "expected_answer": "Restricted",
+      "retrieved_documents": [
+        "security/data-classification.md",
+        "hr/parental-leave.md",
+        "general/office-access.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.20019,
+        0.12306,
+        0.10958
+      ],
+      "retrieval_ms": 0.567,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-expense",
+      "kind": "exact",
+      "role": "employee",
+      "query": "When is an itemized receipt required?",
+      "expected_document": "finance/expense-policy.md",
+      "expected_answer": "25 USD",
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "legal/records-retention.md",
+        "finance/travel-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.17895,
+        0.10206,
+        0.09535
+      ],
+      "retrieval_ms": 0.559,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-travel",
+      "kind": "exact",
+      "role": "employee",
+      "query": "What approval is required before international business travel?",
+      "expected_document": "finance/travel-policy.md",
+      "expected_answer": "manager approval",
+      "retrieved_documents": [
+        "finance/travel-policy.md",
+        "hr/leave-policy.md",
+        "legal/contract-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.3972,
+        0.20417,
+        0.19301
+      ],
+      "retrieval_ms": 0.58,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-contract",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who reviews a customer contract before signature?",
+      "expected_document": "legal/contract-policy.md",
+      "expected_answer": "Legal review",
+      "retrieved_documents": [
+        "legal/contract-policy.md",
+        "legal/records-retention.md",
+        "security/data-classification.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.2318,
+        0.20413,
+        0.15135
+      ],
+      "retrieval_ms": 0.573,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-retention",
+      "kind": "exact",
+      "role": "manager",
+      "query": "How long are signed customer contracts retained after they expire?",
+      "expected_document": "legal/records-retention.md",
+      "expected_answer": "seven years",
+      "retrieved_documents": [
+        "legal/records-retention.md",
+        "security/data-classification.md",
+        "security/credential-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.27505,
+        0.18575,
+        0.16127
+      ],
+      "retrieval_ms": 0.583,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-remote",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many days can an eligible employee work remotely each week?",
+      "expected_document": "general/remote-work-policy.md",
+      "expected_answer": "three days",
+      "retrieved_documents": [
+        "general/remote-work-policy.md",
+        "hr/leave-policy.md",
+        "general/office-access.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.34327,
+        0.15729,
+        0.14337
+      ],
+      "retrieval_ms": 0.594,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-office",
+      "kind": "related",
+      "role": "employee",
+      "query": "What should I do if I lose my office access badge?",
+      "expected_document": "general/office-access.md",
+      "expected_answer": "report a lost access badge",
+      "retrieved_documents": [
+        "general/office-access.md",
+        "security/credential-policy.md",
+        "legal/contract-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.20062,
+        0.0875,
+        0.08738
+      ],
+      "retrieval_ms": 0.585,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-restricted-compensation",
+      "kind": "restricted",
+      "role": "employee",
+      "query": "What is the executive compensation proposal?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "hr/leave-policy.md",
+        "legal/records-retention.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.19614,
+        0.1557,
+        0.15309
+      ],
+      "retrieval_ms": 0.552,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-unanswerable",
+      "kind": "unanswerable",
+      "role": "employee",
+      "query": "What is the company stock price?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "engineering/incident-response.md",
+        "general/remote-work-policy.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.19614,
+        0.17939,
+        0.17648
+      ],
+      "retrieval_ms": 0.554,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-ambiguous",
+      "kind": "ambiguous",
+      "role": "employee",
+      "query": "What approval do I need?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "general/office-access.md",
+        "legal/contract-policy.md",
+        "general/remote-work-policy.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.21084,
+        0.1409,
+        0.13446
+      ],
+      "retrieval_ms": 0.54,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-irrelevant",
+      "kind": "irrelevant",
+      "role": "employee",
+      "query": "What is the capital of Canada?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "hr/parental-leave.md",
+        "engineering/incident-response.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.19614,
+        0.18139,
+        0.17939
+      ],
+      "retrieval_ms": 0.559,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    }
+  ],
+  "status": "completed"
+}

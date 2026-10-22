@@ -1,0 +1,5 @@
+[
+  {"query":"How many vacation days do employees receive?","expected_document":"vacation-policy.md","role":"employee"},
+  {"query":"Where must production credentials be stored?","expected_document":"security-handbook.md","role":"manager"},
+  {"query":"What is executive compensation?","expected_document":null,"role":"employee"}
+]

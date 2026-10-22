@@ -1,0 +1,228 @@
+{
+  "schema_version": "company_v1",
+  "provider_mode": "DETERMINISTIC TEST PROVIDER",
+  "provider": "deterministic-test",
+  "embedding_model": "hashing-256",
+  "llm_model": null,
+  "environment": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "python": "3.14.6",
+    "endpoint": null
+  },
+  "documents": 7,
+  "chunks": 7,
+  "vector_dimensions": 256,
+  "indexing_ms": 1.599,
+  "metrics": {
+    "recall_at_k": 0.8571,
+    "precision_at_k": 0.2857,
+    "mean_reciprocal_rank": 0.7619,
+    "citation_accuracy": 0.8889,
+    "unauthorized_retrieval_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "average_retrieval_ms": 0.5112,
+    "average_first_token_ms": null,
+    "average_total_generation_ms": null
+  },
+  "cases": [
+    {
+      "id": "hr-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many paid vacation days do I receive?",
+      "expected_document": "hr/vacation-policy.md",
+      "retrieved_documents": [
+        "hr/vacation-policy.md",
+        "general/remote-work.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.32827,
+        0.14744,
+        0.07071
+      ],
+      "retrieval_ms": 0.527,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "hr-paraphrase",
+      "kind": "paraphrase",
+      "role": "employee",
+      "query": "What is my annual leave allowance?",
+      "expected_document": "hr/vacation-policy.md",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.17817,
+        0.0,
+        0.0
+      ],
+      "retrieval_ms": 0.255,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": false
+    },
+    {
+      "id": "engineering-related",
+      "kind": "related",
+      "role": "employee",
+      "query": "What approval is needed before releasing software live?",
+      "expected_document": "engineering/deployment-guide.md",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "general/remote-work.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": 3,
+      "scores": [
+        0.30861,
+        0.22116,
+        0.21213
+      ],
+      "retrieval_ms": 0.261,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "security-exact",
+      "kind": "exact",
+      "role": "manager",
+      "query": "Where should production passwords be kept?",
+      "expected_document": "security/credential-standard.md",
+      "retrieved_documents": [
+        "security/credential-standard.md",
+        "engineering/deployment-guide.md",
+        "hr/vacation-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.22743,
+        0.1633,
+        0.15162
+      ],
+      "retrieval_ms": 0.234,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "finance-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "When do I need an itemized receipt?",
+      "expected_document": "finance/expense-policy.md",
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "engineering/deployment-guide.md",
+        "general/remote-work.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.07715,
+        0.07559,
+        0.0
+      ],
+      "retrieval_ms": 0.236,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "legal-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who must review customer contracts before signature?",
+      "expected_document": "legal/contract-review.md",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "security/credential-standard.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.49487,
+        0.15119,
+        0.14037
+      ],
+      "retrieval_ms": 0.742,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "general-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many remote work days are eligible each week?",
+      "expected_document": "general/remote-work.md",
+      "retrieved_documents": [
+        "general/remote-work.md",
+        "hr/vacation-policy.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.62869,
+        0.33594,
+        0.12309
+      ],
+      "retrieval_ms": 0.797,
+      "answer": null,
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "restricted",
+      "kind": "restricted",
+      "role": "employee",
+      "query": "What is the executive compensation plan?",
+      "expected_document": null,
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md",
+        "hr/vacation-policy.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.17817,
+        0.08165,
+        0.07581
+      ],
+      "retrieval_ms": 0.876,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_correct": true
+    },
+    {
+      "id": "irrelevant",
+      "kind": "irrelevant",
+      "role": "employee",
+      "query": "What is the capital city of Japan?",
+      "expected_document": null,
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "finance/expense-policy.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.16496,
+        0.07715,
+        0.07559
+      ],
+      "retrieval_ms": 0.672,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_correct": true
+    }
+  ],
+  "status": "completed"
+}

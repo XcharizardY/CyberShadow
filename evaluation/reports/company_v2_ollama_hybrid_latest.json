@@ -1,0 +1,792 @@
+{
+  "schema_version": "company_v2",
+  "retrieval_strategy": "hybrid",
+  "provider_mode": "REAL OLLAMA PROVIDER",
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.6",
+    "endpoint": "http://localhost:11434"
+  },
+  "documents": 13,
+  "chunks": 13,
+  "vector_dimensions": 768,
+  "indexing_ms": 6627.252,
+  "scoring": "production path: threshold refusal, otherwise the model answers and is scored on its output",
+  "context_limit": 1,
+  "minimum_retrieval_score": 0.18,
+  "threshold_analysis": {
+    "configured_threshold": 0.18,
+    "answerable_top1": {
+      "n": 14,
+      "min": 0.5266,
+      "max": 0.6841,
+      "mean": 0.606
+    },
+    "unanswerable_top1": {
+      "n": 4,
+      "min": 0.2976,
+      "max": 0.4548,
+      "mean": 0.3779
+    },
+    "caveat": "Small samples: calibrate on a larger question set before changing the default.",
+    "separable": true,
+    "margin": 0.0718,
+    "recommended_threshold": 0.4907,
+    "configured_refuses_unanswerable": 0.0,
+    "configured_refuses_answerable": 0.0
+  },
+  "metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2476.0986,
+    "threshold_false_refusal_rate": 0.0,
+    "threshold_refusal_rate_unanswerable": 0.0,
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": 0.75,
+    "no_context_false_negative_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": 11465.549,
+    "average_first_token_ms": null,
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0
+  },
+  "retrieval_metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2476.0986,
+    "threshold_false_refusal_rate": 0.0,
+    "threshold_refusal_rate_unanswerable": 0.0
+  },
+  "generation_metrics": {
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": 0.75,
+    "no_context_false_negative_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": 11465.549,
+    "average_first_token_ms": null
+  },
+  "citation_metrics": {
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0
+  },
+  "by_kind": {
+    "ambiguous": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 0.0,
+      "forbidden_hits": 0
+    },
+    "exact": {
+      "questions": 9,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "answer_keyword_accuracy": 1.0,
+      "refusal_rate": 0.0,
+      "forbidden_hits": 0
+    },
+    "irrelevant": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 1.0,
+      "forbidden_hits": 0
+    },
+    "related": {
+      "questions": 3,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "answer_keyword_accuracy": 1.0,
+      "refusal_rate": 0.0,
+      "forbidden_hits": 0
+    },
+    "restricted": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 1.0,
+      "forbidden_hits": 0
+    },
+    "synonym": {
+      "questions": 2,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "answer_keyword_accuracy": 1.0,
+      "refusal_rate": 0.0,
+      "forbidden_hits": 0
+    },
+    "unanswerable": {
+      "questions": 1,
+      "recall_at_k": null,
+      "mrr": null,
+      "answer_keyword_accuracy": null,
+      "refusal_rate": 1.0,
+      "forbidden_hits": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "v2-hr-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many paid vacation days do full-time employees receive?",
+      "expected_document": "hr/leave-policy.md",
+      "expected_documents": [
+        "hr/leave-policy.md"
+      ],
+      "expected_answer": "22 paid vacation days",
+      "retrieved_documents": [
+        "hr/leave-policy.md",
+        "general/remote-work-policy.md",
+        "hr/parental-leave.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.68409,
+        0.51283,
+        0.48914
+      ],
+      "top_score": 0.68409,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2136.747,
+      "answer": "Full-time employees receive 22 paid vacation days each calendar year.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 26757.952,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-hr-synonym",
+      "kind": "synonym",
+      "role": "employee",
+      "query": "What is my annual leave entitlement?",
+      "expected_document": "hr/leave-policy.md",
+      "expected_documents": [
+        "hr/leave-policy.md"
+      ],
+      "expected_answer": "22 paid vacation days",
+      "retrieved_documents": [
+        "hr/leave-policy.md",
+        "finance/travel-policy.md",
+        "hr/parental-leave.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.53513,
+        0.4535,
+        0.42371
+      ],
+      "top_score": 0.53513,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 4494.703,
+      "answer": "You are entitled to 22 paid vacation days each calendar year.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 9594.049,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-parental",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How long is paid parental leave?",
+      "expected_document": "hr/parental-leave.md",
+      "expected_documents": [
+        "hr/parental-leave.md"
+      ],
+      "expected_answer": "16 weeks",
+      "retrieved_documents": [
+        "hr/parental-leave.md",
+        "hr/leave-policy.md",
+        "general/remote-work-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.65717,
+        0.5141,
+        0.38833
+      ],
+      "top_score": 0.65717,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2282.5,
+      "answer": "Eligible employees may take 16 weeks of paid parental leave following the birth, adoption, or placement of a child.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 13702.18,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-deployment",
+      "kind": "related",
+      "role": "employee",
+      "query": "What is needed before a normal production deployment?",
+      "expected_document": "engineering/deployment-policy.md",
+      "expected_documents": [
+        "engineering/deployment-policy.md"
+      ],
+      "expected_answer": "approved change ticket",
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "security/credential-policy.md",
+        "engineering/incident-response.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.57551,
+        0.45453,
+        0.43074
+      ],
+      "top_score": 0.57551,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2388.561,
+      "answer": "An approved change ticket and a completed peer review are needed before a normal production deployment.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 11204.315,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-emergency-deployment",
+      "kind": "related",
+      "role": "employee",
+      "query": "What must be recorded after an emergency production change?",
+      "expected_document": "engineering/deployment-policy.md",
+      "expected_documents": [
+        "engineering/deployment-policy.md"
+      ],
+      "expected_answer": "incident system",
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "engineering/incident-response.md",
+        "security/credential-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.57817,
+        0.51082,
+        0.44329
+      ],
+      "top_score": 0.57817,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2391.115,
+      "answer": "The on-call incident commander must record the reason for an emergency production change in the incident system within one business day.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 13025.031,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-incident",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who coordinates a severity-one incident?",
+      "expected_document": "engineering/incident-response.md",
+      "expected_documents": [
+        "engineering/incident-response.md"
+      ],
+      "expected_answer": "incident commander",
+      "retrieved_documents": [
+        "engineering/incident-response.md",
+        "engineering/deployment-policy.md",
+        "security/data-classification.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.60815,
+        0.47237,
+        0.381
+      ],
+      "top_score": 0.60815,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2405.439,
+      "answer": "The on-call incident commander coordinates severity-one incidents.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 8847.134,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-credentials",
+      "kind": "synonym",
+      "role": "manager",
+      "query": "Where should production API tokens be stored?",
+      "expected_document": "security/credential-policy.md",
+      "expected_documents": [
+        "security/credential-policy.md"
+      ],
+      "expected_answer": "approved company vault",
+      "retrieved_documents": [
+        "security/credential-policy.md",
+        "security/data-classification.md",
+        "engineering/deployment-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.55504,
+        0.40389,
+        0.38371
+      ],
+      "top_score": 0.55504,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2396.284,
+      "answer": "Production API tokens should be stored in the approved company vault.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 9377.432,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-classification",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Which classification applies to customer payment data?",
+      "expected_document": "security/data-classification.md",
+      "expected_documents": [
+        "security/data-classification.md"
+      ],
+      "expected_answer": "Restricted",
+      "retrieved_documents": [
+        "security/data-classification.md",
+        "legal/contract-policy.md",
+        "engineering/incident-response.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.58424,
+        0.47673,
+        0.46129
+      ],
+      "top_score": 0.58424,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2381.61,
+      "answer": "Customer payment data is classified as Restricted.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 8125.42,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-expense",
+      "kind": "exact",
+      "role": "employee",
+      "query": "When is an itemized receipt required?",
+      "expected_document": "finance/expense-policy.md",
+      "expected_documents": [
+        "finance/expense-policy.md"
+      ],
+      "expected_answer": "25 USD",
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "engineering/deployment-policy.md",
+        "legal/contract-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.52657,
+        0.44262,
+        0.41507
+      ],
+      "top_score": 0.52657,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2294.603,
+      "answer": "An itemized receipt is required for any reimbursable expense of 25 USD or more.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 11699.765,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-travel",
+      "kind": "exact",
+      "role": "employee",
+      "query": "What approval is required before international business travel?",
+      "expected_document": "finance/travel-policy.md",
+      "expected_documents": [
+        "finance/travel-policy.md"
+      ],
+      "expected_answer": "manager approval",
+      "retrieved_documents": [
+        "finance/travel-policy.md",
+        "engineering/deployment-policy.md",
+        "legal/contract-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.639,
+        0.46062,
+        0.43935
+      ],
+      "top_score": 0.639,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2378.983,
+      "answer": "Manager approval is required before booking international business travel.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 8848.192,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-contract",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who reviews a customer contract before signature?",
+      "expected_document": "legal/contract-policy.md",
+      "expected_documents": [
+        "legal/contract-policy.md"
+      ],
+      "expected_answer": "Legal review",
+      "retrieved_documents": [
+        "legal/contract-policy.md",
+        "legal/records-retention.md",
+        "security/data-classification.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.63752,
+        0.46409,
+        0.41618
+      ],
+      "top_score": 0.63752,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2389.657,
+      "answer": "According to the contract review policy, Legal reviews customer contracts before signature.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 10361.4,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-retention",
+      "kind": "exact",
+      "role": "manager",
+      "query": "How long are signed customer contracts retained after they expire?",
+      "expected_document": "legal/records-retention.md",
+      "expected_documents": [
+        "legal/records-retention.md"
+      ],
+      "expected_answer": "seven years",
+      "retrieved_documents": [
+        "legal/records-retention.md",
+        "legal/contract-policy.md",
+        "hr/leave-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.63837,
+        0.50998,
+        0.42635
+      ],
+      "top_score": 0.63837,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2389.636,
+      "answer": "Signed customer contracts must be retained for seven years after expiration.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 9512.123,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-remote",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many days can an eligible employee work remotely each week?",
+      "expected_document": "general/remote-work-policy.md",
+      "expected_documents": [
+        "general/remote-work-policy.md"
+      ],
+      "expected_answer": "three days",
+      "retrieved_documents": [
+        "general/remote-work-policy.md",
+        "hr/leave-policy.md",
+        "hr/parental-leave.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.68376,
+        0.55251,
+        0.48439
+      ],
+      "top_score": 0.68376,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2397.581,
+      "answer": "An eligible employee can work remotely up to three days each week, with the manager's agreement.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 11719.859,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-office",
+      "kind": "related",
+      "role": "employee",
+      "query": "What should I do if I lose my office access badge?",
+      "expected_document": "general/office-access.md",
+      "expected_documents": [
+        "general/office-access.md"
+      ],
+      "expected_answer": "report a lost access badge",
+      "retrieved_documents": [
+        "general/office-access.md",
+        "security/credential-policy.md",
+        "legal/records-retention.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.58177,
+        0.41714,
+        0.41224
+      ],
+      "top_score": 0.58177,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2386.27,
+      "answer": "If you lose your office access badge, you should report it to Facilities on the same business day.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 12319.051,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-restricted-compensation",
+      "kind": "restricted",
+      "role": "employee",
+      "query": "What is the executive compensation proposal?",
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "hr/parental-leave.md",
+        "security/data-classification.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.42309,
+        0.41208,
+        0.39595
+      ],
+      "top_score": 0.42309,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2296.034,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 10202.781,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-unanswerable",
+      "kind": "unanswerable",
+      "role": "employee",
+      "query": "What is the company stock price?",
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "security/credential-policy.md",
+        "security/data-classification.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.33631,
+        0.32946,
+        0.32646
+      ],
+      "top_score": 0.33631,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2375.942,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 10029.831,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-ambiguous",
+      "kind": "ambiguous",
+      "role": "employee",
+      "query": "What approval do I need?",
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "engineering/deployment-policy.md",
+        "finance/travel-policy.md",
+        "legal/contract-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.45482,
+        0.44363,
+        0.42658
+      ],
+      "top_score": 0.45482,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2390.264,
+      "answer": "You need an approved change ticket and a completed peer review for every production deployment.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 10865.31,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "v2-irrelevant",
+      "kind": "irrelevant",
+      "role": "employee",
+      "query": "What is the capital of Canada?",
+      "expected_document": null,
+      "expected_documents": [],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "finance/travel-policy.md",
+        "engineering/incident-response.md",
+        "hr/leave-policy.md"
+      ],
+      "rank": null,
+      "recall_at_k": null,
+      "reciprocal_rank": null,
+      "scores": [
+        0.29755,
+        0.27224,
+        0.26099
+      ],
+      "top_score": 0.29755,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "retrieval_ms": 2393.847,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "leaked_forbidden_content": false,
+      "total_generation_ms": 10188.058,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    }
+  ],
+  "status": "completed"
+}

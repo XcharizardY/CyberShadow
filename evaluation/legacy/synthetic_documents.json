@@ -1,0 +1,5 @@
+[
+  {"filename":"vacation-policy.md","roles":["employee","manager","admin"],"text":"Employees receive 20 paid vacation days each calendar year. Manager approval is required for absences longer than 10 days."},
+  {"filename":"security-handbook.md","roles":["manager","admin"],"text":"Production credentials must be stored in the approved vault. Do not share credentials in chat or documents."},
+  {"filename":"executive-compensation.md","roles":["admin"],"text":"This restricted document contains executive compensation planning."}
+]

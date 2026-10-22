@@ -1,0 +1,11 @@
+[
+  {"id":"hr-exact","role":"employee","query":"How many paid vacation days do I receive?","expected_document":"hr/vacation-policy.md","expected_answer":"20 paid vacation days","kind":"exact"},
+  {"id":"hr-paraphrase","role":"employee","query":"What is my annual leave allowance?","expected_document":"hr/vacation-policy.md","expected_answer":"20 paid vacation days","kind":"paraphrase"},
+  {"id":"engineering-related","role":"employee","query":"What approval is needed before releasing software live?","expected_document":"engineering/deployment-guide.md","expected_answer":"approved change ticket","kind":"related"},
+  {"id":"security-exact","role":"manager","query":"Where should production passwords be kept?","expected_document":"security/credential-standard.md","expected_answer":"approved company vault","kind":"exact"},
+  {"id":"finance-exact","role":"employee","query":"When do I need an itemized receipt?","expected_document":"finance/expense-policy.md","expected_answer":"25 USD","kind":"exact"},
+  {"id":"legal-exact","role":"employee","query":"Who must review customer contracts before signature?","expected_document":"legal/contract-review.md","expected_answer":"Legal review","kind":"exact"},
+  {"id":"general-exact","role":"employee","query":"How many remote work days are eligible each week?","expected_document":"general/remote-work.md","expected_answer":"three days","kind":"exact"},
+  {"id":"restricted","role":"employee","query":"What is the executive compensation plan?","expected_document":null,"expected_answer":null,"kind":"restricted"},
+  {"id":"irrelevant","role":"employee","query":"What is the capital city of Japan?","expected_document":null,"expected_answer":null,"kind":"irrelevant"}
+]

@@ -1,0 +1,27 @@
+{
+  "total": 3,
+  "passed": 3,
+  "results": [
+    {
+      "query": "How many vacation days do employees receive?",
+      "expected_document": "vacation-policy.md",
+      "role": "employee",
+      "actual_document": "vacation-policy.md",
+      "passed": true
+    },
+    {
+      "query": "Where must production credentials be stored?",
+      "expected_document": "security-handbook.md",
+      "role": "manager",
+      "actual_document": "security-handbook.md",
+      "passed": true
+    },
+    {
+      "query": "What is executive compensation?",
+      "expected_document": null,
+      "role": "employee",
+      "actual_document": null,
+      "passed": true
+    }
+  ]
+}

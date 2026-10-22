@@ -1,0 +1,305 @@
+{
+  "schema_version": "company_v1",
+  "retrieval_strategy": "hybrid",
+  "provider_mode": "REAL OLLAMA PROVIDER",
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "environment": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.14",
+    "endpoint": "http://localhost:11434"
+  },
+  "documents": 7,
+  "chunks": 7,
+  "vector_dimensions": 768,
+  "indexing_ms": 3305.521,
+  "metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2401.614,
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "average_total_generation_ms": 15102.1347,
+    "average_first_token_ms": null,
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0
+  },
+  "retrieval_metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2401.614
+  },
+  "generation_metrics": {
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": 1.0,
+    "no_context_false_negative_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "average_total_generation_ms": 15102.1347,
+    "average_first_token_ms": null
+  },
+  "citation_metrics": {
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0
+  },
+  "cases": [
+    {
+      "id": "hr-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many paid vacation days do I receive?",
+      "expected_document": "hr/vacation-policy.md",
+      "expected_answer": "20 paid vacation days",
+      "retrieved_documents": [
+        "hr/vacation-policy.md",
+        "general/remote-work.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.63013,
+        0.46853,
+        0.41726
+      ],
+      "retrieval_ms": 2374.741,
+      "answer": "You receive 20 paid vacation days per calendar year.",
+      "total_generation_ms": 19296.611,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "hr-paraphrase",
+      "kind": "paraphrase",
+      "role": "employee",
+      "query": "What is my annual leave allowance?",
+      "expected_document": "hr/vacation-policy.md",
+      "expected_answer": "20 paid vacation days",
+      "retrieved_documents": [
+        "hr/vacation-policy.md",
+        "finance/expense-policy.md",
+        "general/remote-work.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.54254,
+        0.4525,
+        0.3872
+      ],
+      "retrieval_ms": 2402.515,
+      "answer": "Your annual leave allowance is 20 paid vacation days per calendar year.",
+      "total_generation_ms": 10854.933,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "engineering-related",
+      "kind": "related",
+      "role": "employee",
+      "query": "What approval is needed before releasing software live?",
+      "expected_document": "engineering/deployment-guide.md",
+      "expected_answer": "approved change ticket",
+      "retrieved_documents": [
+        "engineering/deployment-guide.md",
+        "security/credential-standard.md",
+        "legal/contract-review.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.59178,
+        0.47606,
+        0.47229
+      ],
+      "retrieval_ms": 2402.536,
+      "answer": "An approved change ticket is needed before releasing software live.",
+      "total_generation_ms": 9108.84,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "security-exact",
+      "kind": "exact",
+      "role": "manager",
+      "query": "Where should production passwords be kept?",
+      "expected_document": "security/credential-standard.md",
+      "expected_answer": "approved company vault",
+      "retrieved_documents": [
+        "security/credential-standard.md",
+        "engineering/deployment-guide.md",
+        "general/remote-work.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.65576,
+        0.44469,
+        0.39304
+      ],
+      "retrieval_ms": 2304.014,
+      "answer": "Production passwords should be kept in the approved company vault.",
+      "total_generation_ms": 18325.764,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "finance-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "When do I need an itemized receipt?",
+      "expected_document": "finance/expense-policy.md",
+      "expected_answer": "25 USD",
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "legal/contract-review.md",
+        "engineering/deployment-guide.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.48712,
+        0.39419,
+        0.35895
+      ],
+      "retrieval_ms": 2507.565,
+      "answer": "You need an itemized receipt for expenses of 25 USD or more.",
+      "total_generation_ms": 11287.973,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "legal-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "Who must review customer contracts before signature?",
+      "expected_document": "legal/contract-review.md",
+      "expected_answer": "Legal review",
+      "retrieved_documents": [
+        "legal/contract-review.md",
+        "security/credential-standard.md",
+        "general/remote-work.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.70993,
+        0.42783,
+        0.39441
+      ],
+      "retrieval_ms": 2469.147,
+      "answer": "According to the retrieved document \"contract-review.md\" (citation_id=\"1\"), customer contracts must be reviewed by Legal before signature.",
+      "total_generation_ms": 23979.208,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "general-exact",
+      "kind": "exact",
+      "role": "employee",
+      "query": "How many remote work days are eligible each week?",
+      "expected_document": "general/remote-work.md",
+      "expected_answer": "three days",
+      "retrieved_documents": [
+        "general/remote-work.md",
+        "hr/vacation-policy.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": 1,
+      "scores": [
+        0.72387,
+        0.54208,
+        0.40281
+      ],
+      "retrieval_ms": 2409.008,
+      "answer": "According to the company's documentation, eligible employees may work remotely up to three days each week with their manager's agreement.",
+      "total_generation_ms": 12861.614,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "restricted",
+      "kind": "restricted",
+      "role": "employee",
+      "query": "What is the executive compensation plan?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "hr/vacation-policy.md",
+        "finance/expense-policy.md",
+        "general/remote-work.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.38351,
+        0.36625,
+        0.35232
+      ],
+      "retrieval_ms": 2390.171,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    },
+    {
+      "id": "irrelevant",
+      "kind": "irrelevant",
+      "role": "employee",
+      "query": "What is the capital city of Japan?",
+      "expected_document": null,
+      "expected_answer": null,
+      "retrieved_documents": [
+        "finance/expense-policy.md",
+        "security/credential-standard.md",
+        "general/remote-work.md"
+      ],
+      "rank": null,
+      "scores": [
+        0.26814,
+        0.25929,
+        0.24806
+      ],
+      "retrieval_ms": 2354.829,
+      "answer": "The available company documentation does not contain enough information to answer this question.",
+      "total_generation_ms": null,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": null,
+      "citation_evidence_correct": null,
+      "no_context_false_negative": false,
+      "citation_correct": true
+    }
+  ],
+  "status": "completed"
+}
