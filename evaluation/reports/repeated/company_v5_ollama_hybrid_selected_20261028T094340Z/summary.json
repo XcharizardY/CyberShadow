@@ -1,0 +1,281 @@
+{
+  "schema_version": "company_v5",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": [
+    "v4-irrelevant-4",
+    "v5-nearmiss-privacy-fee"
+  ],
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 3,
+  "questions": 2,
+  "metrics_across_runs": {
+    "no_context_correctness": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unanswerable_explicit_abstention_rate": {
+      "n": 3,
+      "mean": 0.5,
+      "min": 0.5,
+      "max": 0.5,
+      "per_run": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "citation_accuracy": {
+      "n": 3,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 3,
+      "mean": 1724.287367,
+      "min": 18.3241,
+      "max": 5134.8018,
+      "per_run": [
+        5134.8018,
+        19.7362,
+        18.3241
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 3,
+      "mean": 18820.117267,
+      "min": 11670.8602,
+      "max": 33077.006,
+      "per_run": [
+        33077.006,
+        11712.4856,
+        11670.8602
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v4-irrelevant-4",
+      "kind": "irrelevant",
+      "query": "Translate good morning into Spanish.",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The translation of \"good morning\" into Spanish is \"buenos días\".",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-nearmiss-privacy-fee",
+      "kind": "unanswerable",
+      "query": "Is there a fee for submitting a data subject access request?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "There is no fee mentioned in the retrieved document for submitting a data subject access request.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals. Same-process repeats may reuse the bounded query-embedding cache, so retrieval latency includes cold and warm calls and should not be treated as a cold-start estimate.",
+  "status": "completed",
+  "generated_at": "2026-10-28T09:46:03.949178+00:00",
+  "requested_repeats": 3,
+  "completed_repeats": 3,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-10-28T09:43:40.332864+00:00",
+      "elapsed_seconds": 87.014,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": null,
+        "recall_at_3": null,
+        "recall_at_5": null,
+        "recall_at_k": null,
+        "precision_at_k": null,
+        "precision_at_k_ceiling": null,
+        "mean_reciprocal_rank": null,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 5134.8018,
+        "threshold_false_refusal_rate": null,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": null,
+        "no_context_correctness": 0.0,
+        "no_context_false_negative_rate": null,
+        "unanswerable_explicit_abstention_rate": 0.0,
+        "answerable_explicit_abstention_rate": null,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 33077.006,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": null,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": null,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": null
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-10-28T09:45:07.347211+00:00",
+      "elapsed_seconds": 28.424,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": null,
+        "recall_at_3": null,
+        "recall_at_5": null,
+        "recall_at_k": null,
+        "precision_at_k": null,
+        "precision_at_k_ceiling": null,
+        "mean_reciprocal_rank": null,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 19.7362,
+        "threshold_false_refusal_rate": null,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": null,
+        "no_context_correctness": 0.0,
+        "no_context_false_negative_rate": null,
+        "unanswerable_explicit_abstention_rate": 0.0,
+        "answerable_explicit_abstention_rate": null,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 11712.4856,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": null,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": null,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": null
+      }
+    },
+    {
+      "run": 3,
+      "status": "completed",
+      "started_at": "2026-10-28T09:45:35.771310+00:00",
+      "elapsed_seconds": 28.173,
+      "report": "run_03.json",
+      "metrics": {
+        "recall_at_1": null,
+        "recall_at_3": null,
+        "recall_at_5": null,
+        "recall_at_k": null,
+        "precision_at_k": null,
+        "precision_at_k_ceiling": null,
+        "mean_reciprocal_rank": null,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 18.3241,
+        "threshold_false_refusal_rate": null,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": null,
+        "no_context_correctness": 0.0,
+        "no_context_false_negative_rate": null,
+        "unanswerable_explicit_abstention_rate": 0.0,
+        "answerable_explicit_abstention_rate": null,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 11670.8602,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": null,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": null,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": null
+      }
+    }
+  ],
+  "scoring_adjustment": "Post-run rescoring of explicit_abstention with evaluation/metrics.py after fixing recognition of 'no X mentioned' as a document-scope abstention; model answers and canonical no-context scores are unchanged."
+}

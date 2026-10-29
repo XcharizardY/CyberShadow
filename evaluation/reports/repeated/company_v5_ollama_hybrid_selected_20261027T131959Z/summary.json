@@ -1,0 +1,428 @@
+{
+  "schema_version": "company_v5",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": [
+    "v4-multi-procure-nda",
+    "v5-boundary-procure-4999",
+    "v5-boundary-procure-49999",
+    "v5-boundary-procure-5000",
+    "v5-boundary-procure-50000",
+    "v5-boundary-procure-50001",
+    "v5-boundary-procure-5001"
+  ],
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 2,
+  "questions": 7,
+  "metrics_across_runs": {
+    "answer_keyword_accuracy": {
+      "n": 2,
+      "mean": 0.4286,
+      "min": 0.4286,
+      "max": 0.4286,
+      "per_run": [
+        0.4286,
+        0.4286
+      ]
+    },
+    "answerable_explicit_abstention_rate": {
+      "n": 2,
+      "mean": 0.2857,
+      "min": 0.2857,
+      "max": 0.2857,
+      "per_run": [
+        0.2857,
+        0.2857
+      ]
+    },
+    "recall_at_k": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "mean_reciprocal_rank": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "citation_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "model_visible_evidence_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 2,
+      "mean": 1208.6382,
+      "min": 15.886,
+      "max": 2401.3904,
+      "per_run": [
+        2401.3904,
+        15.886
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 2,
+      "mean": 21862.246,
+      "min": 21711.1517,
+      "max": 22013.3403,
+      "per_run": [
+        21711.1517,
+        22013.3403
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v4-multi-procure-nda",
+      "kind": "multi_document",
+      "query": "I want to buy a 20,000 SAR service, and the vendor must sign our NDA. Who approves the purchase, and who signs the NDA?",
+      "expected_documents": [
+        "finance/procurement-policy.md",
+        "legal/nda-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Based on the retrieved documents, the CFO is responsible for approving purchases above 50,000 SAR. Since your purchase is above 50,000 SAR, the CFO's approval is required.\n\nThe NDA must be signed by the Legal department on behalf of the company, and an employee must sign the NDA. Since the vendor must sign the NDA, it is implied that the employee who signs the NDA on behalf of the company must also sign the NDA for the vendor.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-4999",
+      "kind": "threshold_boundary",
+      "query": "Under the procurement policy, what approval applies to a 4,999 SAR purchase?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The approval required for a 4,999 SAR purchase is manager approval.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-49999",
+      "kind": "threshold_boundary",
+      "query": "What approval and quote rules apply to a 49,999 SAR procurement purchase?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 2,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-5000",
+      "kind": "threshold_boundary",
+      "query": "A purchase costs exactly 5,000 SAR. Which role approves it, and how many quotes are required?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The role that approves a purchase of exactly 5,000 SAR is the manager. \n\nSince the purchase is under 5,000 SAR, no quotes are required.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-50000",
+      "kind": "threshold_boundary",
+      "query": "A purchase costs exactly 50,000 SAR. Which role approves it, and how many quotes are required?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The role that approves a purchase of exactly 50,000 SAR is the director. Two quotes are required for such a purchase.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-50001",
+      "kind": "threshold_boundary",
+      "query": "A purchase costs 50,001 SAR. Which role approves it, and what procurement method is required?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The purchase costs 50,001 SAR, which is above 50,000 SAR. According to the retrieved documents, purchases above 50,000 SAR require CFO approval and a competitive tender.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-boundary-procure-5001",
+      "kind": "threshold_boundary",
+      "query": "A purchase costs 5,001 SAR. Which role approves it, and how many quotes are required?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 2,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals. Same-process repeats may reuse the bounded query-embedding cache, so retrieval latency includes cold and warm calls and should not be treated as a cold-start estimate.",
+  "status": "completed",
+  "generated_at": "2026-10-27T13:25:33.017079+00:00",
+  "requested_repeats": 2,
+  "completed_repeats": 2,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-10-27T13:19:59.966874+00:00",
+      "elapsed_seconds": 174.202,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": 0.9286,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.381,
+        "precision_at_k_ceiling": 0.381,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 2401.3904,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 0.4286,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.2857,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.2857,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 21711.1517,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": 1.0,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-10-27T13:22:54.168061+00:00",
+      "elapsed_seconds": 158.847,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": 0.9286,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.381,
+        "precision_at_k_ceiling": 0.381,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 15.886,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 0.4286,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.2857,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.2857,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 22013.3403,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": 1.0,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    }
+  ]
+}

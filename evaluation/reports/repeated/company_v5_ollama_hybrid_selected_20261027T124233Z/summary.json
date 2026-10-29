@@ -1,0 +1,240 @@
+{
+  "schema_version": "company_v5",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": [
+    "v5-boundary-procure-49999"
+  ],
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 2,
+  "questions": 1,
+  "metrics_across_runs": {
+    "answer_keyword_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "answerable_explicit_abstention_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "recall_at_k": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "mean_reciprocal_rank": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "citation_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "model_visible_evidence_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 2,
+      "mean": 1149.7032,
+      "min": 2.9056,
+      "max": 2296.5008,
+      "per_run": [
+        2296.5008,
+        2.9056
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 2,
+      "mean": 12576.495,
+      "min": 10760.2036,
+      "max": 14392.7864,
+      "per_run": [
+        14392.7864,
+        10760.2036
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v5-boundary-procure-49999",
+      "kind": "threshold_boundary",
+      "query": "What approval and quote rules apply to a 49,999 SAR procurement purchase?",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "For a 49,999 SAR procurement purchase, the following rules apply:\n\n* The purchase needs director approval.\n* The purchase needs two quotes.",
+          "run_numbers": [
+            2
+          ]
+        },
+        {
+          "answer": "For a 49,999 SAR procurement purchase, the following rules apply:\n\n1. The purchase needs director approval.\n2. The purchase needs two quotes.",
+          "run_numbers": [
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals. Same-process repeats may reuse the bounded query-embedding cache, so retrieval latency includes cold and warm calls and should not be treated as a cold-start estimate.",
+  "status": "completed",
+  "generated_at": "2026-10-27T12:43:10.833545+00:00",
+  "requested_repeats": 2,
+  "completed_repeats": 2,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-10-27T12:42:33.570893+00:00",
+      "elapsed_seconds": 21.904,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333,
+        "precision_at_k_ceiling": 0.3333,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 2296.5008,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 14392.7864,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-10-27T12:42:55.475199+00:00",
+      "elapsed_seconds": 15.358,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.3333,
+        "precision_at_k_ceiling": 0.3333,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 2.9056,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 10760.2036,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    }
+  ]
+}

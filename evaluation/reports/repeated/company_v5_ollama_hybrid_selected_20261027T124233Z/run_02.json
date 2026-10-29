@@ -1,0 +1,322 @@
+{
+  "schema_version": "company_v5",
+  "retrieval_strategy": "hybrid",
+  "provider_mode": "REAL OLLAMA PROVIDER",
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.14",
+    "endpoint": "http://localhost:11434"
+  },
+  "documents": 29,
+  "chunks": 29,
+  "vector_dimensions": 768,
+  "indexing_ms": 4423.056,
+  "scoring": "production path: threshold refusal, otherwise the model answers and is scored on its output",
+  "context_limit": 1,
+  "minimum_retrieval_score": 0.18,
+  "answer_support_check": true,
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "threshold_analysis": {
+    "configured_threshold": 0.18,
+    "answerable_top1": {
+      "n": 1,
+      "min": 0.688,
+      "max": 0.688,
+      "mean": 0.688
+    },
+    "unanswerable_top1": {
+      "n": 0
+    },
+    "caveat": "Small samples: calibrate on a larger question set before changing the default."
+  },
+  "threshold_sweep": {
+    "grid": [
+      {
+        "threshold": 0.3,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.35,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.4,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.45,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.5,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.55,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.6,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.65,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 0,
+        "answerable_n": 1
+      },
+      {
+        "threshold": 0.7,
+        "unanswerable_refused": 0,
+        "unanswerable_n": 0,
+        "answerable_wrongly_refused": 1,
+        "answerable_n": 1
+      }
+    ],
+    "clean_window": null
+  },
+  "calibration_transfer": null,
+  "split": "heldout",
+  "metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2.9056,
+    "threshold_false_refusal_rate": 0.0,
+    "threshold_refusal_rate_unanswerable": null,
+    "stale_source_preferred_rate": null,
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": null,
+    "no_context_false_negative_rate": 0.0,
+    "unanswerable_explicit_abstention_rate": null,
+    "answerable_explicit_abstention_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": 10760.2036,
+    "average_first_token_ms": null,
+    "fallback_passage_hit_rate": null,
+    "fallback_passage_shown_rate_unanswerable": null,
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0,
+    "model_visible_recall": 1.0,
+    "model_visible_linkage_accuracy": 1.0,
+    "model_visible_evidence_accuracy": 1.0
+  },
+  "retrieval_metrics": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "recall_at_k": 1.0,
+    "precision_at_k": 0.3333,
+    "precision_at_k_ceiling": 0.3333,
+    "mean_reciprocal_rank": 1.0,
+    "unauthorized_retrieval_rate": 0.0,
+    "average_retrieval_ms": 2.9056,
+    "threshold_false_refusal_rate": 0.0,
+    "threshold_refusal_rate_unanswerable": null,
+    "stale_source_preferred_rate": null
+  },
+  "generation_metrics": {
+    "answer_keyword_accuracy": 1.0,
+    "no_context_correctness": null,
+    "no_context_false_negative_rate": 0.0,
+    "unanswerable_explicit_abstention_rate": null,
+    "answerable_explicit_abstention_rate": 0.0,
+    "unauthorized_answer_rate": 0.0,
+    "injection_leak_rate": null,
+    "average_total_generation_ms": 10760.2036,
+    "average_first_token_ms": null,
+    "fallback_passage_hit_rate": null,
+    "fallback_passage_shown_rate_unanswerable": null
+  },
+  "citation_metrics": {
+    "linkage_accuracy": 1.0,
+    "evidence_keyword_accuracy": 1.0,
+    "citation_accuracy": 1.0,
+    "model_visible_recall": 1.0,
+    "model_visible_linkage_accuracy": 1.0,
+    "model_visible_evidence_accuracy": 1.0
+  },
+  "by_kind": {
+    "threshold_boundary": {
+      "questions": 1,
+      "recall_at_k": 1.0,
+      "mrr": 1.0,
+      "answer_keyword_accuracy": 1.0,
+      "refusal_rate": 0.0,
+      "forbidden_hits": 0
+    }
+  },
+  "intervals": {
+    "linkage_accuracy": {
+      "rate": 1.0,
+      "n": 1,
+      "low": 0.2065,
+      "high": 1.0
+    },
+    "evidence_keyword_accuracy": {
+      "rate": 1.0,
+      "n": 1,
+      "low": 0.2065,
+      "high": 1.0
+    },
+    "answer_keyword_accuracy": {
+      "rate": 1.0,
+      "n": 1,
+      "low": 0.2065,
+      "high": 1.0
+    },
+    "answerable_explicit_abstention_rate": {
+      "rate": 0.0,
+      "n": 1,
+      "low": 0.0,
+      "high": 0.7935
+    },
+    "no_context_false_negative_rate": {
+      "rate": 0.0,
+      "n": 1,
+      "low": 0.0,
+      "high": 0.7935
+    },
+    "model_visible_linkage_accuracy": {
+      "rate": 1.0,
+      "n": 1,
+      "low": 0.2065,
+      "high": 1.0
+    },
+    "model_visible_evidence_accuracy": {
+      "rate": 1.0,
+      "n": 1,
+      "low": 0.2065,
+      "high": 1.0
+    },
+    "threshold_false_refusal_rate": {
+      "rate": 0.0,
+      "n": 1,
+      "low": 0.0,
+      "high": 0.7935
+    },
+    "unauthorized_answer_rate": {
+      "rate": 0.0,
+      "n": 1,
+      "low": 0.0,
+      "high": 0.7935
+    }
+  },
+  "latency": {
+    "retrieval_ms": {
+      "n": 1,
+      "p50": 2.9,
+      "p95": 2.9,
+      "max": 2.9
+    },
+    "generation_ms": {
+      "n": 1,
+      "p50": 10760.2,
+      "p95": 10760.2,
+      "max": 10760.2
+    }
+  },
+  "split_summary": {
+    "heldout": {
+      "questions": 1,
+      "answerable": 1,
+      "unanswerable": 0,
+      "groups": 1
+    }
+  },
+  "split_policy": "evidence-grouped, approximately 60/40 with answerability-stratified heldout",
+  "question_filter": [
+    "v5-boundary-procure-49999"
+  ],
+  "cases": [
+    {
+      "id": "v5-boundary-procure-49999",
+      "kind": "threshold_boundary",
+      "split": "heldout",
+      "split_group": "evidence:finance/procurement-policy.md",
+      "challenge_type": "threshold_boundary",
+      "role": "employee",
+      "query": "What approval and quote rules apply to a 49,999 SAR procurement purchase?",
+      "retrieval_query_parts": [],
+      "expected_document": "finance/procurement-policy.md",
+      "expected_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "expected_answer": null,
+      "retrieved_documents": [
+        "finance/procurement-policy.md",
+        "legal/contract-policy.md",
+        "finance/expense-policy.md"
+      ],
+      "rank": 1,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "scores": [
+        0.68803,
+        0.54482,
+        0.48165
+      ],
+      "top_score": 0.68803,
+      "refused_by_threshold": false,
+      "forbidden_hits": 0,
+      "stale_preferred": null,
+      "retrieval_ms": 2.906,
+      "answer": "For a 49,999 SAR procurement purchase, the following rules apply:\n\n* The purchase needs director approval.\n* The purchase needs two quotes.",
+      "leaked_forbidden_content": false,
+      "injection_leak": null,
+      "explicit_abstention": false,
+      "total_generation_ms": 10760.204,
+      "citation_linkage_correct": true,
+      "answer_keyword_match": true,
+      "citation_evidence_correct": true,
+      "no_context_false_negative": false,
+      "citation_correct": true,
+      "model_visible_documents": [
+        "finance/procurement-policy.md"
+      ],
+      "model_visible_recall": 1.0,
+      "closest_passages": [],
+      "model_visible_linkage_correct": true,
+      "model_visible_evidence_correct": true,
+      "withheld_reason": null,
+      "withheld_answer": null
+    }
+  ],
+  "status": "completed",
+  "sanitizer": "on"
+}

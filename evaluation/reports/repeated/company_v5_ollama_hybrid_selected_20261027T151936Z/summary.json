@@ -1,0 +1,335 @@
+{
+  "schema_version": "company_v5",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": [
+    "v5-multi-engineering-dependency-auth",
+    "v5-multi-hr-parental-annual",
+    "v5-multi-ops-safety-visitors",
+    "v5-multi-security-lost-device"
+  ],
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 2,
+  "questions": 4,
+  "metrics_across_runs": {
+    "answer_keyword_accuracy": {
+      "n": 2,
+      "mean": 0.5,
+      "min": 0.5,
+      "max": 0.5,
+      "per_run": [
+        0.5,
+        0.5
+      ]
+    },
+    "answerable_explicit_abstention_rate": {
+      "n": 2,
+      "mean": 0.25,
+      "min": 0.25,
+      "max": 0.25,
+      "per_run": [
+        0.25,
+        0.25
+      ]
+    },
+    "recall_at_k": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "mean_reciprocal_rank": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "citation_accuracy": {
+      "n": 2,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0
+      ]
+    },
+    "model_visible_evidence_accuracy": {
+      "n": 2,
+      "mean": 0.75,
+      "min": 0.75,
+      "max": 0.75,
+      "per_run": [
+        0.75,
+        0.75
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 2,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 2,
+      "mean": 1634.44955,
+      "min": 12.9657,
+      "max": 3255.9334,
+      "per_run": [
+        3255.9334,
+        12.9657
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 2,
+      "mean": 29713.20375,
+      "min": 25193.9021,
+      "max": 34232.5054,
+      "per_run": [
+        34232.5054,
+        25193.9021
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v5-multi-engineering-dependency-auth",
+      "kind": "multi_document",
+      "query": "A new dependency is GPL-licensed and has a critical vulnerability, and it is being added to an authentication change. Is the library allowed, when must the vulnerability be patched, and how many approvals does the code change need?",
+      "expected_documents": [
+        "engineering/code-review-policy.md",
+        "engineering/dependency-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 2,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-multi-hr-parental-annual",
+      "kind": "multi_document",
+      "query": "As a primary caregiver, what paid parental leave is available, and how many vacation days does a full-time employee receive each year?",
+      "expected_documents": [
+        "hr/leave-policy.md",
+        "hr/parental-leave.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "According to the retrieved documents, a full-time employee receives 25 paid vacation days each year. Additionally, primary caregivers receive 20 weeks of paid parental leave.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-multi-ops-safety-visitors",
+      "kind": "multi_document",
+      "query": "An urgent safety issue was reported before a visitor arrives. How quickly is the issue handled, and how many guests may an employee bring per day?",
+      "expected_documents": [
+        "operations/facilities-sla.md",
+        "operations/office-access.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "According to the retrieved documents, an urgent safety issue is handled within 5 minutes, as it triggers a page to the on-call engineer.\n\nAn employee may bring up to 2 guests per day.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v5-multi-security-lost-device",
+      "kind": "multi_document",
+      "query": "A stolen company laptop contained customer personal data. What classification applies to that data, and how soon must I report the device?",
+      "expected_documents": [
+        "security/data-classification.md",
+        "security/device-policy.md"
+      ],
+      "runs": 2,
+      "answer_correct": {
+        "n": 2,
+        "count": 2,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 2,
+      "model_visible_evidence_correct_count": 2,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The customer personal data on the stolen laptop is classified as Confidential.\n\nYou must report the device to the security team within 4 hours.",
+          "run_numbers": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals. Same-process repeats may reuse the bounded query-embedding cache, so retrieval latency includes cold and warm calls and should not be treated as a cold-start estimate.",
+  "status": "completed",
+  "generated_at": "2026-10-27T15:24:01.179971+00:00",
+  "requested_repeats": 2,
+  "completed_repeats": 2,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-10-27T15:19:36.657456+00:00",
+      "elapsed_seconds": 158.148,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 3255.9334,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 0.5,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.25,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.25,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 34232.5054,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": 0.0,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 0.875,
+        "model_visible_linkage_accuracy": 0.75,
+        "model_visible_evidence_accuracy": 0.75
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-10-27T15:22:14.806113+00:00",
+      "elapsed_seconds": 106.374,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 12.9657,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 0.5,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.25,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.25,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 25193.9021,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": 0.0,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 0.875,
+        "model_visible_linkage_accuracy": 0.75,
+        "model_visible_evidence_accuracy": 0.75
+      }
+    }
+  ]
+}

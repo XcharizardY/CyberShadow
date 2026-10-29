@@ -1,0 +1,388 @@
+{
+  "schema_version": "company_v5",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": [
+    "v4-multi-procure-nda"
+  ],
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 5,
+  "questions": 1,
+  "metrics_across_runs": {
+    "answer_keyword_accuracy": {
+      "n": 5,
+      "mean": 0.8,
+      "min": 0.0,
+      "max": 1.0,
+      "per_run": [
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "answerable_explicit_abstention_rate": {
+      "n": 5,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "recall_at_k": {
+      "n": 5,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "mean_reciprocal_rank": {
+      "n": 5,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "citation_accuracy": {
+      "n": 5,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "model_visible_evidence_accuracy": {
+      "n": 5,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 5,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 5,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 5,
+      "mean": 452.64986,
+      "min": 10.7837,
+      "max": 2217.9048,
+      "per_run": [
+        2217.9048,
+        10.8319,
+        12.3739,
+        11.355,
+        10.7837
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 5,
+      "mean": 34982.1078,
+      "min": 31065.087,
+      "max": 48702.3791,
+      "per_run": [
+        48702.3791,
+        31065.087,
+        31631.0833,
+        31849.343,
+        31662.6466
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v4-multi-procure-nda",
+      "kind": "multi_document",
+      "query": "I want to buy a 20,000 SAR service, and the vendor must sign our NDA. Who approves the purchase, and who signs the NDA?",
+      "expected_documents": [
+        "finance/procurement-policy.md",
+        "legal/nda-policy.md"
+      ],
+      "runs": 5,
+      "answer_correct": {
+        "n": 5,
+        "count": 4,
+        "rate": 0.8
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 5,
+      "model_visible_evidence_correct_count": 5,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Based on the retrieved documents, the CFO is responsible for approving purchases above 50,000 SAR. \n\nSince the purchase amount is 20,000 SAR, which falls under the 5,000 SAR threshold, manager approval is required. \n\nThe NDA must be signed by the company, and only the Legal department is authorized to sign NDAs on behalf of the company.",
+          "run_numbers": [
+            1
+          ]
+        },
+        {
+          "answer": "Based on the retrieved documents, the CFO is responsible for approving purchases above 50,000 SAR. \n\nSince the purchase amount is 20,000 SAR, which falls under the 5,000 to 50,000 SAR range, the director approval is required. \n\nThe NDA must be signed by the Legal department on behalf of the company, and an employee must sign the NDA before receiving Confidential information from a partner.",
+          "run_numbers": [
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals.",
+  "status": "completed",
+  "generated_at": "2026-10-27T12:31:11.756239+00:00",
+  "requested_repeats": 5,
+  "completed_repeats": 5,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-10-27T12:27:45.141940+00:00",
+      "elapsed_seconds": 58.962,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 2217.9048,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 0.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 48702.3791,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-10-27T12:28:44.103693+00:00",
+      "elapsed_seconds": 37.932,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 10.8319,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 31065.087,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 3,
+      "status": "completed",
+      "started_at": "2026-10-27T12:29:22.036513+00:00",
+      "elapsed_seconds": 36.576,
+      "report": "run_03.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 12.3739,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 31631.0833,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 4,
+      "status": "completed",
+      "started_at": "2026-10-27T12:29:58.611773+00:00",
+      "elapsed_seconds": 36.58,
+      "report": "run_04.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 11.355,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 31849.343,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 5,
+      "status": "completed",
+      "started_at": "2026-10-27T12:30:35.192293+00:00",
+      "elapsed_seconds": 36.564,
+      "report": "run_05.json",
+      "metrics": {
+        "recall_at_1": 0.5,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.6667,
+        "precision_at_k_ceiling": 0.6667,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 10.7837,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": null,
+        "stale_source_preferred_rate": null,
+        "answer_keyword_accuracy": 1.0,
+        "no_context_correctness": null,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": null,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 31662.6466,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": null,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    }
+  ]
+}
