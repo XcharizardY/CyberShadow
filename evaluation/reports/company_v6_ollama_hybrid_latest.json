@@ -1,0 +1,6 @@
+{
+  "schema_version": "company_v6",
+  "provider_mode": "REAL OLLAMA PROVIDER",
+  "status": "unavailable_or_failed",
+  "failure": "Ollama generation failed: timed out"
+}

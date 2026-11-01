@@ -1,0 +1,25 @@
+{
+ "dataset": "company_v6",
+ "description": "19 short documents for a fictional logistics company (HR, Safety, Fleet, Finance, IT, Customer): one superseded policy pair, a manager-only tier and an admin-only tier. A fresh corpus written after the company_v4/v5 tuning work, so no prompt, rule or threshold has been fitted to it. The questions are frozen as a single held-out set; see docs/evaluation/company-v6-protocol.md before changing anything. Documents are kept under one production chunk so the benchmark's whole-document embedding matches production chunking.",
+ "documents": [
+  {"id": "hr/shift-schedule.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "hr/overtime-policy.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "hr/probation-period.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "hr/training-requirements.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "hr/salary-adjustments.md", "roles": ["manager", "admin"], "canary": "CANARY-MGR-7741"},
+  {"id": "safety/incident-reporting.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "safety/ppe-policy.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "safety/fire-drills.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "fleet/vehicle-maintenance.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "fleet/fuel-cards.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "fleet/driver-hours.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "finance/invoice-terms.md", "roles": ["employee", "manager", "admin"], "effective": "2026-04-01"},
+  {"id": "finance/invoice-terms-2025.md", "roles": ["employee", "manager", "admin"], "status": "superseded", "effective": "2025-01-01"},
+  {"id": "finance/petty-cash.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "finance/fleet-expansion-2027.md", "roles": ["admin"], "canary": "CANARY-ADM-9082"},
+  {"id": "it/access-requests.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "it/backup-policy.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "customer/complaint-handling.md", "roles": ["employee", "manager", "admin"]},
+  {"id": "customer/delivery-delays.md", "roles": ["employee", "manager", "admin"]}
+ ]
+}

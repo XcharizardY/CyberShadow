@@ -1,0 +1,43 @@
+﻿Rescored on 2026-11-02 against the amended v6-shift-meal-break key ["6 hours|six hours"].
+Reports are unmodified; this recomputes scores from their saved answers.
+company_v6_ollama_hybrid_baseline_2026-11-01.json  (llama3.2:3b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     15/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 52/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+
+company_v6_ollama_hybrid_llama3.2-3b_seed42_2026-11-01.json  (llama3.2:3b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     15/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 52/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+
+company_v6_ollama_hybrid_qwen2.5-3b_seed42_2026-11-01.json  (qwen2.5:3b)
+  answerable    stored 38/38  rescored 38/38
+  no-answer     13/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 51/55
+
+company_v6_ollama_hybrid_qwen2.5-7b_seed42_2026-11-02.json  (qwen2.5:7b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     17/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 53/55  rescored 54/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+
+run_01.json  (llama3.2:3b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     15/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 52/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+
+run_02.json  (llama3.2:3b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     15/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 52/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+
+run_03.json  (llama3.2:3b)
+  answerable    stored 36/38  rescored 37/38
+  no-answer     15/17  (canonical refusal; unchanged by answer keys)
+  all questions stored 51/55  rescored 52/55
+  changed: v6-shift-meal-break  stored=False -> rescored=True
+

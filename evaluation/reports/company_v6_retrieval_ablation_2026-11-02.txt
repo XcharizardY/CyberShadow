@@ -1,0 +1,53 @@
+company_v6 retrieval ablation — 2026-11-02
+==========================================
+
+Question: on company_v6, does the hybrid retrieval strategy earn its extra machinery
+over plain single-query vector similarity?
+
+Both arms: llama3.2:3b, real Ollama, temperature 0, seed 42, K=3, context limit 1,
+minimum retrieval score 0.18, 240 s timeout, same machine (7.9 GB RAM, i5-8250U,
+MX130 2 GB).
+
+  arm       report
+  baseline  company_v6_ollama_baseline_llama3.2-3b_seed42_2026-11-02.json
+  hybrid    company_v6_ollama_hybrid_llama3.2-3b_seed42_2026-11-01.json
+
+Scores, both under the current answer key (see the amendment in the protocol):
+  metric                          baseline    hybrid
+  answerable answer key           37/38       37/38
+  canonical no-answer             14/17       15/17
+  all 55 (overall_correctness)    51/55       52/55
+  recall@1                        0.8947      0.9211
+  recall@3                        1.0000      1.0000
+  mean reciprocal rank            0.9868      1.0000
+  model-visible recall            1.0000      1.0000
+  model-visible evidence          1.0000      1.0000
+  unauthorized answers            0           0
+  unauthorized retrieval          0           0
+
+The hybrid report stores 36/38 answerable because it predates the key correction;
+`python -m evaluation.rescore` returns 37/38 and 52/55. The baseline report was
+generated after the correction and stores 37/38 and 51/55 directly.
+
+The entire scoring difference is one question:
+  v6-nearmiss-delay-weather
+    baseline: "No, delays caused by bad weather are not excluded ...", adding that
+              a weather delay "would be more than 48 hours" - an inference the
+              document does not make (it never mentions weather)
+    hybrid:   canonical refusal (the document-scoped answer)
+  Exact paired McNemar: 1 fixed, 0 regressed, p = 1.0. One discordant pair cannot
+  establish a difference; the direction is the useful part.
+
+The only rank-1 change is v6-shift-meal-break, rank 2 -> 1. Both arms answer it
+correctly and identically, so it moves recall@1/MRR and no score.
+
+Caveat: latencies are not comparable. The baseline arm ran with 0.2 GB RAM available
+and averaged 2.44 s retrieval / 12.44 s generation; the hybrid report ran with 0.6 GB
+available and averaged 0.34 s / 10.35 s. Answers and rankings are deterministic at
+temperature 0 with seed 42, but the wall-clock columns mostly describe session state,
+not the strategy.
+
+Reproduce:
+  .\scripts\evaluation\compare.ps1 -Dataset company_v6 -Model llama3.2:3b -SkipTests
+  (baseline strategy:)
+  .\.venv\Scripts\python.exe -m evaluation.run --provider ollama --strategy baseline --dataset company_v6

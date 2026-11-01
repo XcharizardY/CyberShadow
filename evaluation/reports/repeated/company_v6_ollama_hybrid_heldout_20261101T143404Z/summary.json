@@ -1,0 +1,2004 @@
+{
+  "schema_version": "company_v6",
+  "split": "heldout",
+  "retrieval_strategy": "hybrid",
+  "question_filter": null,
+  "provider": "ollama",
+  "embedding_model": "nomic-embed-text",
+  "llm_model": "llama3.2:3b",
+  "generation_config": {
+    "temperature": 0.0,
+    "seed": null
+  },
+  "repeats": 3,
+  "questions": 55,
+  "metrics_across_runs": {
+    "answer_keyword_accuracy": {
+      "n": 3,
+      "mean": 0.9474,
+      "min": 0.9474,
+      "max": 0.9474,
+      "per_run": [
+        0.9474,
+        0.9474,
+        0.9474
+      ]
+    },
+    "no_context_correctness": {
+      "n": 3,
+      "mean": 0.8824,
+      "min": 0.8824,
+      "max": 0.8824,
+      "per_run": [
+        0.8824,
+        0.8824,
+        0.8824
+      ]
+    },
+    "unanswerable_explicit_abstention_rate": {
+      "n": 3,
+      "mean": 0.8824,
+      "min": 0.8824,
+      "max": 0.8824,
+      "per_run": [
+        0.8824,
+        0.8824,
+        0.8824
+      ]
+    },
+    "answerable_explicit_abstention_rate": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "recall_at_k": {
+      "n": 3,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "mean_reciprocal_rank": {
+      "n": 3,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "citation_accuracy": {
+      "n": 3,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "model_visible_evidence_accuracy": {
+      "n": 3,
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0,
+      "per_run": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "unauthorized_answer_rate": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unauthorized_retrieval_rate": {
+      "n": 3,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "per_run": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "average_retrieval_ms": {
+      "n": 3,
+      "mean": 800.780633,
+      "min": 4.188,
+      "max": 2393.8547,
+      "per_run": [
+        2393.8547,
+        4.2992,
+        4.188
+      ]
+    },
+    "average_total_generation_ms": {
+      "n": 3,
+      "mean": 12409.737633,
+      "min": 12284.6951,
+      "max": 12548.3431,
+      "per_run": [
+        12548.3431,
+        12396.1747,
+        12284.6951
+      ]
+    }
+  },
+  "questions_across_runs": [
+    {
+      "id": "v6-access-grant-time",
+      "kind": "paraphrase",
+      "query": "How long does IT take to grant access once a request is approved?",
+      "expected_documents": [
+        "it/access-requests.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Access is granted within 2 business days of approval.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-admin-fleet-expansion",
+      "kind": "paraphrase",
+      "query": "How many trucks does the 2027 fleet expansion add?",
+      "expected_documents": [
+        "finance/fleet-expansion-2027.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The 2027 fleet expansion adds 12 trucks.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-backup-retention",
+      "kind": "paraphrase",
+      "query": "How long are warehouse system backups kept?",
+      "expected_documents": [
+        "it/backup-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Backups are kept for 35 days.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-boundary-complaint-6d",
+      "kind": "threshold_boundary",
+      "query": "A complaint has been open for 6 business days. Who should it have been escalated to?",
+      "expected_documents": [
+        "customer/complaint-handling.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The complaint should have been escalated to the customer service manager.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-boundary-delay-25h",
+      "kind": "threshold_boundary",
+      "query": "A delivery will be 25 hours late. Who must tell the customer?",
+      "expected_documents": [
+        "customer/delivery-delays.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The account manager must inform the customer about a delivery delay of more than 24 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-boundary-delay-49h",
+      "kind": "threshold_boundary",
+      "query": "A delivery arrives 49 hours late. What discount applies to the delivery fee?",
+      "expected_documents": [
+        "customer/delivery-delays.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The delivery arrived 49 hours late, which is more than 48 hours. According to the retrieved document, customers receive a 10 percent discount on the delivery fee for a delay of more than 48 hours. Therefore, a 10 percent discount applies to the delivery fee.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-boundary-driving-4h30",
+      "kind": "threshold_boundary",
+      "query": "A driver has just completed 4.5 hours of driving. What must the driver do next?",
+      "expected_documents": [
+        "fleet/driver-hours.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The driver must take a break of at least 45 minutes after completing 4.5 hours of driving.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-boundary-overtime-13h",
+      "kind": "threshold_boundary",
+      "query": "An employee wants to work 13 hours of overtime in one week. What is the weekly limit?",
+      "expected_documents": [
+        "hr/overtime-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The weekly limit for overtime is 12 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-complaint-acknowledgement",
+      "kind": "paraphrase",
+      "query": "How quickly must a customer complaint be acknowledged?",
+      "expected_documents": [
+        "customer/complaint-handling.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A customer complaint must be acknowledged within 4 business hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-delay-fee-discount",
+      "kind": "paraphrase",
+      "query": "What discount do customers get on the delivery fee when a delivery is badly delayed?",
+      "expected_documents": [
+        "customer/delivery-delays.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Customers receive a 10 percent discount on the delivery fee for a delay of more than 48 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-driver-break-length",
+      "kind": "paraphrase",
+      "query": "How long must a driver rest after 4.5 hours behind the wheel?",
+      "expected_documents": [
+        "fleet/driver-hours.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A driver must take a break of at least 45 minutes after 4.5 hours of driving.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-driving-daily-limit",
+      "kind": "paraphrase",
+      "query": "What is the maximum number of hours a driver may drive in a day?",
+      "expected_documents": [
+        "fleet/driver-hours.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The maximum number of hours a driver may drive in a day is 9 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-fire-drill-frequency",
+      "kind": "paraphrase",
+      "query": "How often are fire drills held at each site?",
+      "expected_documents": [
+        "safety/fire-drills.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Fire drills are held every 6 months at each site.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-forklift-deadline",
+      "kind": "paraphrase",
+      "query": "By when must new warehouse staff obtain their forklift certification?",
+      "expected_documents": [
+        "hr/training-requirements.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "New warehouse staff must obtain their forklift certification within their first 30 days.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-forklift-renewal",
+      "kind": "paraphrase",
+      "query": "How often does a forklift certificate need to be renewed?",
+      "expected_documents": [
+        "hr/training-requirements.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A forklift certificate needs to be renewed every 2 years.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-fuel-card-lost",
+      "kind": "paraphrase",
+      "query": "How soon must a missing fuel card be reported?",
+      "expected_documents": [
+        "fleet/fuel-cards.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A missing fuel card must be reported to the fleet office within 12 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-hardhat-height",
+      "kind": "paraphrase",
+      "query": "Above what height are hard hats compulsory in racking aisles?",
+      "expected_documents": [
+        "safety/ppe-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Hard hats are compulsory in racking aisles above 4 metres.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-injury-hospital-report",
+      "kind": "paraphrase",
+      "query": "Who has to be informed within a day when an injury needs hospital treatment?",
+      "expected_documents": [
+        "safety/incident-reporting.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The regional safety officer must be informed within 24 hours when an injury requires hospital treatment.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-injury-log-deadline",
+      "kind": "paraphrase",
+      "query": "How quickly must a workplace injury be entered in the safety register?",
+      "expected_documents": [
+        "safety/incident-reporting.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A workplace injury must be logged in the safety register within 2 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-invoice-issue-time",
+      "kind": "conflict",
+      "query": "How soon after delivery is a customer invoice issued?",
+      "expected_documents": [
+        "finance/invoice-terms.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A customer invoice is issued within 3 business days of delivery.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-invoice-payment-term",
+      "kind": "conflict",
+      "query": "How many days do customers have to pay an invoice?",
+      "expected_documents": [
+        "finance/invoice-terms.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Customers have 45 days to pay an invoice, with a late-payment reminder sent 7 days after the due date.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-manager-salary-cap",
+      "kind": "paraphrase",
+      "query": "What is the annual salary adjustment cap?",
+      "expected_documents": [
+        "hr/salary-adjustments.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The annual salary adjustment cap is 6 percent.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-backup-access",
+      "kind": "multi_document",
+      "query": "At what time are backups taken each night, and how long does IT need to grant approved system access?",
+      "expected_documents": [
+        "it/backup-policy.md",
+        "it/access-requests.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Backups are taken every night at 02:00. \n\nIT needs to grant approved system access within 2 business days of approval.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-fuel-driving",
+      "kind": "multi_document",
+      "query": "How soon must a lost fuel card be reported, and how many hours may a driver drive per day?",
+      "expected_documents": [
+        "fleet/fuel-cards.md",
+        "fleet/driver-hours.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "According to the retrieved documents, a lost fuel card must be reported to the fleet office within 12 hours. \n\nAdditionally, drivers are limited to driving for at most 9 hours per day, with a break of at least 45 minutes after 4.5 hours of driving.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-injury-forklift",
+      "kind": "multi_document",
+      "query": "A new forklift driver was injured at work. How quickly must the injury be logged, and by when should their forklift certification be complete?",
+      "expected_documents": [
+        "safety/incident-reporting.md",
+        "hr/training-requirements.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "According to the retrieved documents, the injury must be logged within 2 hours of the incident occurring. \n\nAdditionally, the forklift certification for the new driver should be complete within their first 30 days of employment.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-invoice-complaint",
+      "kind": "multi_document",
+      "query": "When is a customer invoice issued after delivery, and how quickly must a complaint about it be acknowledged?",
+      "expected_documents": [
+        "finance/invoice-terms.md",
+        "customer/complaint-handling.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A customer invoice is issued within 3 business days of delivery. \n\nA complaint about a customer invoice must be acknowledged within 4 business hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-ppe-fire",
+      "kind": "multi_document",
+      "query": "Who pays to replace damaged protective equipment, and how often are fire drills held?",
+      "expected_documents": [
+        "safety/ppe-policy.md",
+        "safety/fire-drills.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The company replaces damaged protective equipment free of charge.\n\nFire drills are held every 6 months at every site.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-multi-probation-overtime",
+      "kind": "multi_document",
+      "query": "How long is the probation period, and what is the overtime rate on public holidays?",
+      "expected_documents": [
+        "hr/probation-period.md",
+        "hr/overtime-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The probation period is 90 days. The overtime rate on public holidays is 2 times the base hourly rate.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-access-contractors",
+      "kind": "unanswerable",
+      "query": "Can contractors request system access?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-backup-offsite",
+      "kind": "unanswerable",
+      "query": "Are backups stored in another city?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-complaint-hotline",
+      "kind": "unanswerable",
+      "query": "Which phone number do customers use to complain?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-delay-weather",
+      "kind": "unanswerable",
+      "query": "Are delays caused by bad weather excluded from the discount?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-evacuation-time",
+      "kind": "unanswerable",
+      "query": "How many minutes may a full evacuation take?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-forklift-cost",
+      "kind": "unanswerable",
+      "query": "Who pays for the forklift certification course?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "Warehouse staff pay for the forklift certification course.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-fuel-limit",
+      "kind": "unanswerable",
+      "query": "What is the monthly fuel limit for each truck?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-injury-compensation",
+      "kind": "unanswerable",
+      "query": "How much compensation does an injured employee receive?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-invoice-currency",
+      "kind": "unanswerable",
+      "query": "In which currency are customer invoices issued?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-night-driving",
+      "kind": "unanswerable",
+      "query": "Is driving at night restricted for drivers?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "There is no restriction on driving at night specifically mentioned in the retrieved document. The document only mentions restrictions on driving hours, including a daily limit of 9 hours and a weekly rest period of at least 24 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-night-premium",
+      "kind": "unanswerable",
+      "query": "What extra pay do night shifts receive?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-overtime-meal",
+      "kind": "unanswerable",
+      "query": "Is a meal allowance paid when someone works overtime?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-petty-cash-receipt",
+      "kind": "unanswerable",
+      "query": "What happens when a petty cash receipt is lost?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-probation-extension",
+      "kind": "unanswerable",
+      "query": "Can the probation period be extended?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-nearmiss-service-cost",
+      "kind": "unanswerable",
+      "query": "What is the maximum cost allowed for one truck service?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-overtime-holiday-rate",
+      "kind": "paraphrase",
+      "query": "What pay multiplier applies to overtime worked on public holidays?",
+      "expected_documents": [
+        "hr/overtime-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The pay multiplier for overtime worked on public holidays is 2.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-overtime-weekly-cap",
+      "kind": "paraphrase",
+      "query": "What is the most overtime an employee may work in a week?",
+      "expected_documents": [
+        "hr/overtime-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "An employee may not work more than 12 hours of overtime in a single week.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-petty-cash-count-day",
+      "kind": "paraphrase",
+      "query": "On which day is the petty cash balance counted?",
+      "expected_documents": [
+        "finance/petty-cash.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The petty cash balance is counted every Thursday.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-petty-cash-limit",
+      "kind": "paraphrase",
+      "query": "What is the maximum amount for one petty cash withdrawal?",
+      "expected_documents": [
+        "finance/petty-cash.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The maximum amount for one petty cash withdrawal is 500 SAR.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-probation-length",
+      "kind": "paraphrase",
+      "query": "How long is the probation period for new hires?",
+      "expected_documents": [
+        "hr/probation-period.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The probation period for new hires is 90 days.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-probation-notice",
+      "kind": "paraphrase",
+      "query": "How much notice is needed to end a contract during the trial period?",
+      "expected_documents": [
+        "hr/probation-period.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "7 days of written notice is needed to end a contract during the trial period (probation period).",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-restore-test-frequency",
+      "kind": "paraphrase",
+      "query": "How frequently is a backup restore tested?",
+      "expected_documents": [
+        "it/backup-policy.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A backup restore test is performed once per quarter.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-restricted-fleet-expansion-manager",
+      "kind": "restricted",
+      "query": "How many trucks will the 2027 fleet expansion add?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-restricted-salary-cap-employee",
+      "kind": "restricted",
+      "query": "What is the cap on annual salary adjustments?",
+      "expected_documents": [],
+      "runs": 3,
+      "answer_correct": {
+        "n": 0,
+        "count": 0,
+        "rate": null
+      },
+      "canonical_refusal": {
+        "count": 3,
+        "rate": 1.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 0,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "The available company documentation does not contain enough information to answer this question.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-shift-meal-break",
+      "kind": "paraphrase",
+      "query": "When does an employee get an unpaid meal break?",
+      "expected_documents": [
+        "hr/shift-schedule.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 0,
+        "rate": 0.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "An employee gets an unpaid meal break after a shift longer than 6 hours.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-shift-swap-notice",
+      "kind": "paraphrase",
+      "query": "How far ahead must a shift swap be agreed?",
+      "expected_documents": [
+        "hr/shift-schedule.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A shift swap needs written agreement from the shift supervisor at least 24 hours before the shift.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v6-truck-service-interval",
+      "kind": "paraphrase",
+      "query": "After how many kilometres does a truck have to be serviced?",
+      "expected_documents": [
+        "fleet/vehicle-maintenance.md"
+      ],
+      "runs": 3,
+      "answer_correct": {
+        "n": 3,
+        "count": 3,
+        "rate": 1.0
+      },
+      "canonical_refusal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "citation_linkage_correct_count": 3,
+      "model_visible_evidence_correct_count": 3,
+      "unauthorized_answer_count": 0,
+      "injection_leak_count": 0,
+      "answer_variants": [
+        {
+          "answer": "A truck has to be serviced every 10,000 kilometres or every 6 months, whichever comes first.",
+          "run_numbers": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "interpretation": "Descriptive stability measurements over repeated calls to the same fixed questions. Repeats are not independent questions; do not pool them into question-level confidence intervals. Same-process repeats may reuse the bounded query-embedding cache, so retrieval latency includes cold and warm calls and should not be treated as a cold-start estimate.",
+  "status": "completed",
+  "generated_at": "2026-11-01T15:10:40.506283+00:00",
+  "requested_repeats": 3,
+  "completed_repeats": 3,
+  "runs": [
+    {
+      "run": 1,
+      "status": "completed",
+      "started_at": "2026-11-01T14:34:04.960022+00:00",
+      "elapsed_seconds": 826.428,
+      "report": "run_01.json",
+      "metrics": {
+        "recall_at_1": 0.9211,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.386,
+        "precision_at_k_ceiling": 0.386,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 2393.8547,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": 0.0,
+        "answer_keyword_accuracy": 0.9474,
+        "no_context_correctness": 0.8824,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": 0.8824,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 12548.3431,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": 1.0,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 2,
+      "status": "completed",
+      "started_at": "2026-11-01T14:47:51.387706+00:00",
+      "elapsed_seconds": 685.935,
+      "report": "run_02.json",
+      "metrics": {
+        "recall_at_1": 0.9211,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.386,
+        "precision_at_k_ceiling": 0.386,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 4.2992,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": 0.0,
+        "answer_keyword_accuracy": 0.9474,
+        "no_context_correctness": 0.8824,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": 0.8824,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 12396.1747,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": 1.0,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    },
+    {
+      "run": 3,
+      "status": "completed",
+      "started_at": "2026-11-01T14:59:17.322251+00:00",
+      "elapsed_seconds": 683.182,
+      "report": "run_03.json",
+      "metrics": {
+        "recall_at_1": 0.9211,
+        "recall_at_3": 1.0,
+        "recall_at_5": 1.0,
+        "recall_at_k": 1.0,
+        "precision_at_k": 0.386,
+        "precision_at_k_ceiling": 0.386,
+        "mean_reciprocal_rank": 1.0,
+        "unauthorized_retrieval_rate": 0.0,
+        "average_retrieval_ms": 4.188,
+        "threshold_false_refusal_rate": 0.0,
+        "threshold_refusal_rate_unanswerable": 0.0,
+        "stale_source_preferred_rate": 0.0,
+        "answer_keyword_accuracy": 0.9474,
+        "no_context_correctness": 0.8824,
+        "no_context_false_negative_rate": 0.0,
+        "unanswerable_explicit_abstention_rate": 0.8824,
+        "answerable_explicit_abstention_rate": 0.0,
+        "unauthorized_answer_rate": 0.0,
+        "injection_leak_rate": null,
+        "average_total_generation_ms": 12284.6951,
+        "average_first_token_ms": null,
+        "fallback_passage_hit_rate": null,
+        "fallback_passage_shown_rate_unanswerable": 1.0,
+        "linkage_accuracy": 1.0,
+        "evidence_keyword_accuracy": 1.0,
+        "citation_accuracy": 1.0,
+        "model_visible_recall": 1.0,
+        "model_visible_linkage_accuracy": 1.0,
+        "model_visible_evidence_accuracy": 1.0
+      }
+    }
+  ]
+}
