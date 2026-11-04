@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-05T07:36:52.517655+00:00",
+  "query": "section 0 policy",
+  "configuration": {
+    "chunks": 10000,
+    "dimensions": 768,
+    "limit": 5,
+    "batch_sizes": [
+      512,
+      10000
+    ],
+    "repeats": 10,
+    "storage": [
+      "plaintext"
+    ],
+    "provider": "synthetic",
+    "embedding_model": "synthetic-768",
+    "memory": false
+  },
+  "measurements": [
+    {
+      "storage": "plaintext",
+      "batch_size": 512,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        9542,
+        2893,
+        515,
+        6586,
+        6157
+      ],
+      "cold_ms": {
+        "samples": 10,
+        "median": 10647.243,
+        "min": 9049.136,
+        "max": 16297.101
+      },
+      "warm_ms": {
+        "samples": 10,
+        "median": 5850.175,
+        "min": 4876.759,
+        "max": 8065.838
+      }
+    },
+    {
+      "storage": "plaintext",
+      "batch_size": 10000,
+      "retention": "whole corpus",
+      "result_chunk_ids": [
+        9542,
+        2893,
+        515,
+        6586,
+        6157
+      ],
+      "cold_ms": {
+        "samples": 10,
+        "median": 10422.591,
+        "min": 8993.667,
+        "max": 12681.647
+      },
+      "warm_ms": {
+        "samples": 10,
+        "median": 5939.938,
+        "min": 5081.99,
+        "max": 9890.02
+      }
+    }
+  ],
+  "interpretation": "synthetic embedding provider benchmark of the exact-scan path. Latency-only mode: tracemalloc was not enabled, so no peak memory is reported and timings are closer to untraced retrieval. p95 is reported once a row has at least 20 samples. Cold rows clear the vector cache and the query-embedding cache, so they include one query embedding; warm rows reuse both caches. The whole-corpus row exercises the same code with no streaming."
+}

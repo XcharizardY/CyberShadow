@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-05T07:30:50.468781+00:00",
+  "query": "section 0 policy",
+  "configuration": {
+    "chunks": 2000,
+    "dimensions": 768,
+    "limit": 5,
+    "batch_sizes": [
+      64,
+      512,
+      2000
+    ],
+    "repeats": 50,
+    "storage": [
+      "plaintext",
+      "encrypted"
+    ],
+    "provider": "synthetic",
+    "embedding_model": "synthetic-768",
+    "memory": false
+  },
+  "measurements": [
+    {
+      "storage": "plaintext",
+      "batch_size": 64,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 2657.589,
+        "min": 2581.411,
+        "max": 4581.71,
+        "p95": 4025.787
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 1867.198,
+        "min": 1782.79,
+        "max": 3438.709,
+        "p95": 2734.845
+      }
+    },
+    {
+      "storage": "plaintext",
+      "batch_size": 512,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 1770.95,
+        "min": 1681.212,
+        "max": 3299.68,
+        "p95": 2094.104
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 980.338,
+        "min": 938.931,
+        "max": 1675.59,
+        "p95": 1401.762
+      }
+    },
+    {
+      "storage": "plaintext",
+      "batch_size": 2000,
+      "retention": "whole corpus",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 1804.777,
+        "min": 1677.958,
+        "max": 2861.575,
+        "p95": 2760.774
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 991.072,
+        "min": 940.062,
+        "max": 2000.8,
+        "p95": 1302.172
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 64,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 2185.385,
+        "min": 2046.701,
+        "max": 3907.468,
+        "p95": 3234.766
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 1166.893,
+        "min": 1105.361,
+        "max": 2382.128,
+        "p95": 1920.82
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 512,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 2510.34,
+        "min": 2126.181,
+        "max": 4143.31,
+        "p95": 3789.719
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 1303.614,
+        "min": 1121.025,
+        "max": 2197.629,
+        "p95": 2009.546
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 2000,
+      "retention": "whole corpus",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "samples": 50,
+        "median": 2616.055,
+        "min": 2172.484,
+        "max": 5302.999,
+        "p95": 3404.77
+      },
+      "warm_ms": {
+        "samples": 50,
+        "median": 1370.987,
+        "min": 1141.34,
+        "max": 2841.161,
+        "p95": 2272.709
+      }
+    }
+  ],
+  "interpretation": "synthetic embedding provider benchmark of the exact-scan path. Latency-only mode: tracemalloc was not enabled, so no peak memory is reported and timings are closer to untraced retrieval. p95 is reported once a row has at least 20 samples. Cold rows clear the vector cache and the query-embedding cache, so they include one query embedding; warm rows reuse both caches. The whole-corpus row exercises the same code with no streaming."
+}

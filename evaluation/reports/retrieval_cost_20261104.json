@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-04T06:22:41.154487+00:00",
+  "query": "section 0 policy",
+  "configuration": {
+    "chunks": 2000,
+    "dimensions": 768,
+    "limit": 5,
+    "batch_sizes": [
+      64,
+      512,
+      2000
+    ],
+    "repeats": 2,
+    "storage": [
+      "plaintext",
+      "encrypted"
+    ]
+  },
+  "measurements": [
+    {
+      "storage": "plaintext",
+      "batch_size": 64,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 6311.826,
+        "min": 6229.972,
+        "max": 6393.679
+      },
+      "cold_peak_mib": {
+        "median": 14.995,
+        "min": 14.807,
+        "max": 15.183
+      },
+      "warm_ms": {
+        "median": 3713.641,
+        "min": 3696.518,
+        "max": 3730.765
+      },
+      "warm_peak_mib": {
+        "median": 3.024,
+        "min": 3.024,
+        "max": 3.025
+      }
+    },
+    {
+      "storage": "plaintext",
+      "batch_size": 512,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 6492.545,
+        "min": 6424.222,
+        "max": 6560.869
+      },
+      "cold_peak_mib": {
+        "median": 32.056,
+        "min": 31.953,
+        "max": 32.16
+      },
+      "warm_ms": {
+        "median": 3791.602,
+        "min": 3785.951,
+        "max": 3797.253
+      },
+      "warm_peak_mib": {
+        "median": 23.603,
+        "min": 23.602,
+        "max": 23.604
+      }
+    },
+    {
+      "storage": "plaintext",
+      "batch_size": 2000,
+      "retention": "whole corpus",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 6291.688,
+        "min": 6149.734,
+        "max": 6433.641
+      },
+      "cold_peak_mib": {
+        "median": 70.586,
+        "min": 70.498,
+        "max": 70.674
+      },
+      "warm_ms": {
+        "median": 3884.482,
+        "min": 3839.141,
+        "max": 3929.823
+      },
+      "warm_peak_mib": {
+        "median": 58.271,
+        "min": 58.268,
+        "max": 58.273
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 64,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 6975.994,
+        "min": 6838.079,
+        "max": 7113.909
+      },
+      "cold_peak_mib": {
+        "median": 16.255,
+        "min": 16.229,
+        "max": 16.281
+      },
+      "warm_ms": {
+        "median": 3950.157,
+        "min": 3891.795,
+        "max": 4008.518
+      },
+      "warm_peak_mib": {
+        "median": 4.445,
+        "min": 4.444,
+        "max": 4.446
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 512,
+      "retention": "streamed",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 7040.963,
+        "min": 7001.482,
+        "max": 7080.443
+      },
+      "cold_peak_mib": {
+        "median": 42.976,
+        "min": 42.976,
+        "max": 42.976
+      },
+      "warm_ms": {
+        "median": 3931.281,
+        "min": 3909.626,
+        "max": 3952.935
+      },
+      "warm_peak_mib": {
+        "median": 34.991,
+        "min": 34.991,
+        "max": 34.991
+      }
+    },
+    {
+      "storage": "encrypted",
+      "batch_size": 2000,
+      "retention": "whole corpus",
+      "result_chunk_ids": [
+        515,
+        211,
+        1211,
+        962,
+        1692
+      ],
+      "cold_ms": {
+        "median": 7411.034,
+        "min": 7264.18,
+        "max": 7557.888
+      },
+      "cold_peak_mib": {
+        "median": 99.813,
+        "min": 99.813,
+        "max": 99.814
+      },
+      "warm_ms": {
+        "median": 4080.519,
+        "min": 4059.554,
+        "max": 4101.484
+      },
+      "warm_peak_mib": {
+        "median": 87.589,
+        "min": 87.587,
+        "max": 87.59
+      }
+    }
+  ],
+  "interpretation": "Synthetic local-provider benchmark of the exact-scan path. tracemalloc peak includes retrieval objects and is slightly slower than untraced retrieval; compare rows within this report, not against production timings. The whole-corpus row exercises the same code with no streaming."
+}
