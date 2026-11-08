@@ -1,0 +1,313 @@
+// Global firewall alert list with bounded filters and pagination.
+import { useEffect, useRef, useState } from 'react';
+import { firewallAlerts, setFirewallAlertStatus } from '../api';
+import { Icon } from '../icons';
+import type { FirewallAlert, FirewallAlertStatus } from '../firewallTypes';
+import { severityTone, when } from '../firewallFormat';
+
+const PAGE_SIZE = 50;
+
+const RULE_OPTIONS = [
+  { value: 'blocked_burst', label: 'Repeated blocked attempts' },
+  { value: 'port_scan', label: 'Port scan' },
+  { value: 'unusual_outbound', label: 'Unusual outbound port' },
+];
+
+type Filters = {
+  severity: string;
+  rule: string;
+  src_ip: string;
+  status: string;
+};
+
+const EMPTY_FILTERS: Filters = { severity: '', rule: '', src_ip: '', status: '' };
+
+/** Newest-first detection alerts with server-validated severity, rule, source and status filters. */
+export function FirewallAlerts() {
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<Filters>(EMPTY_FILTERS);
+  const [queryVersion, setQueryVersion] = useState(0);
+  const [alerts, setAlerts] = useState<FirewallAlert[]>([]);
+  const [total, setTotal] = useState(0);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const requestID = useRef(0);
+  const loadInFlight = useRef(false);
+
+  const load = async (reset: boolean) => {
+    const current = ++requestID.current;
+    loadInFlight.current = true;
+    setLoading(true);
+    try {
+      const page = await firewallAlerts({
+        ...applied,
+        limit: PAGE_SIZE,
+        offset: reset ? 0 : nextOffset ?? 0,
+      });
+      if (current !== requestID.current) return;
+      setAlerts((rows) => (reset ? page.alerts : [...rows, ...page.alerts]));
+      setTotal(page.total);
+      setHasMore(page.has_more);
+      setNextOffset(page.next_offset);
+      setError('');
+    } catch (caught: any) {
+      if (current !== requestID.current) return;
+      setError(caught?.message || 'Firewall alerts could not be loaded.');
+    } finally {
+      if (current === requestID.current) {
+        loadInFlight.current = false;
+        setLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    void load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applied, queryVersion]);
+
+  const apply = (event: React.FormEvent) => {
+    event.preventDefault();
+    setNotice('');
+    setApplied({ ...filters });
+    setQueryVersion((current) => current + 1);
+  };
+
+  const reset = () => {
+    setNotice('');
+    setFilters(EMPTY_FILTERS);
+    setApplied(EMPTY_FILTERS);
+    setQueryVersion((current) => current + 1);
+  };
+
+  const changeStatus = async (alert: FirewallAlert, status: FirewallAlertStatus) => {
+    setBusyId(alert.id);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await setFirewallAlertStatus(alert.id, status);
+      // This response is authoritative. A page request that began before it may still be in flight, so orphan it
+      // first; otherwise its pre-write snapshot can restore the old status after the patch below.
+      const staleLoad = loadInFlight.current;
+      if (staleLoad) {
+        requestID.current += 1;
+        loadInFlight.current = false;
+      }
+      // A status filter that no longer matches should drop the row immediately instead of waiting for a reload.
+      const hidden = Boolean(applied.status && applied.status !== updated.status);
+      setAlerts((rows) =>
+        hidden
+          ? rows.filter((row) => row.id !== updated.id)
+          : rows.map((row) => (row.id === updated.id ? updated : row)),
+      );
+      if (hidden) {
+        setTotal((value) => Math.max(0, value - 1));
+        // The next page starts one row earlier after a row leaves the filtered list.
+        setNextOffset((value) => (value === null ? null : Math.max(0, value - 1)));
+      }
+      setNotice(
+        updated.status === 'acknowledged'
+          ? `Alert acknowledged by ${updated.acknowledged_by}. Its evidence is unchanged.`
+          : 'Alert reopened.',
+      );
+      // Reload through the effect so the request uses the latest applied filters, even if they changed during the
+      // write. The effect's loader advances requestID again, so the stale page stays orphaned either way.
+      if (staleLoad) setQueryVersion((current) => current + 1);
+    } catch (caught: any) {
+      setError(caught?.message || 'The alert status could not be changed.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="firewall-page">
+      <header className="firewall-page-head">
+        <div>
+          <h2>Firewall alerts</h2>
+          <p>
+            Alerts are generated by the three deterministic rules and deduplicated by occurrence, rule, source and evidence.
+            Acknowledge one when it has been handled; the evidence itself never changes. Newest first.
+          </p>
+        </div>
+        <div className="firewall-page-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => void load(true)} disabled={loading}>
+            <Icon name="Refresh" size={15} /> {loading ? 'Loading…' : 'Refresh'}
+          </button>
+        </div>
+      </header>
+
+      <form className="filters" onSubmit={apply} aria-label="Alert filters">
+        <div className="field">
+          <label htmlFor="firewall-alert-status">Status</label>
+          <select
+            id="firewall-alert-status"
+            value={filters.status}
+            onChange={(event) => setFilters({ ...filters, status: event.target.value })}
+          >
+            <option value="">Any status</option>
+            <option value="open">Open</option>
+            <option value="acknowledged">Acknowledged</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="firewall-alert-severity">Severity</label>
+          <select
+            id="firewall-alert-severity"
+            value={filters.severity}
+            onChange={(event) => setFilters({ ...filters, severity: event.target.value })}
+          >
+            <option value="">Any severity</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="firewall-alert-rule">Rule</label>
+          <select
+            id="firewall-alert-rule"
+            value={filters.rule}
+            onChange={(event) => setFilters({ ...filters, rule: event.target.value })}
+          >
+            <option value="">Any rule</option>
+            {RULE_OPTIONS.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="firewall-alert-source">Source IP</label>
+          <input
+            id="firewall-alert-source"
+            value={filters.src_ip}
+            onChange={(event) => setFilters({ ...filters, src_ip: event.target.value })}
+            maxLength={64}
+            autoComplete="off"
+            placeholder="e.g. 198.51.100.77"
+          />
+        </div>
+        <div className="filters-actions">
+          <button className="btn btn-primary" type="submit" disabled={loading}>
+            Apply
+          </button>
+          <button className="btn btn-ghost" type="button" onClick={reset} disabled={loading}>
+            Reset
+          </button>
+        </div>
+      </form>
+
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="alert alert-info" role="status">
+          {notice}
+        </p>
+      )}
+
+      <section className="panel" aria-labelledby="firewall-alerts-title">
+        <div className="panel-head">
+          <span className="panel-icon" aria-hidden="true">
+            <Icon name="Shield" size={18} />
+          </span>
+          <div>
+            <h2 id="firewall-alerts-title">Alerts</h2>
+            <p>
+              {total.toLocaleString()} alert{total === 1 ? '' : 's'} match the current filters. Source addresses are
+              shown as imported; details contain bounded evidence only.
+            </p>
+          </div>
+        </div>
+
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Severity</th>
+                <th>Rule</th>
+                <th>Source</th>
+                <th>Status</th>
+                <th>Details</th>
+                <th>
+                  <span className="sr-only">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {alerts.length === 0 && !loading && (
+                <tr>
+                  <td colSpan={7} className="muted">
+                    No alerts match the current filters.
+                  </td>
+                </tr>
+              )}
+              {alerts.map((alert) => (
+                <tr key={alert.id}>
+                  <td className="mono">{when(alert.timestamp)}</td>
+                  <td>
+                    <span className={'tag ' + severityTone(alert.severity)}>{alert.severity}</span>
+                  </td>
+                  <td>
+                    <div className="firewall-rule-name">
+                      <b>{alert.rule_label}</b>
+                      <small className="mono muted">{alert.rule}</small>
+                    </div>
+                  </td>
+                  <td className="mono">{alert.src_ip}</td>
+                  <td>
+                    <div className="firewall-alert-status">
+                      <span className={'tag ' + (alert.status === 'acknowledged' ? 'tag-ok' : 'tag-warn')}>
+                        {alert.status === 'acknowledged' ? 'Acknowledged' : 'Open'}
+                      </span>
+                      {alert.status === 'acknowledged' && (
+                        <small className="muted">
+                          {alert.acknowledged_by || 'Unknown'} · {when(alert.acknowledged_at)}
+                        </small>
+                      )}
+                    </div>
+                  </td>
+                  <td className="cell-wrap" title={alert.details}>
+                    {alert.details}
+                  </td>
+                  <td className="firewall-alert-action">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={busyId !== null}
+                      onClick={() => void changeStatus(alert, alert.status === 'open' ? 'acknowledged' : 'open')}
+                      aria-label={`${alert.status === 'open' ? 'Acknowledge' : 'Reopen'} alert for ${alert.src_ip} (${alert.rule_label})`}
+                    >
+                      <Icon name={alert.status === 'open' ? 'Check' : 'History'} size={14} />
+                      {busyId === alert.id ? 'Saving…' : alert.status === 'open' ? 'Acknowledge' : 'Reopen'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="firewall-pager">
+          <span className="muted small">
+            {loading ? 'Loading alerts…' : `Showing ${alerts.length.toLocaleString()} of ${total.toLocaleString()}`}
+          </span>
+          {hasMore && (
+            <button type="button" className="btn btn-ghost" onClick={() => void load(false)} disabled={loading}>
+              {loading ? 'Loading…' : 'Load more'}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
