@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CyberShadow MCP evaluation (mcp-builder format): read-only questions with single, string-comparable answers.
+
+  Preconditions
+    - Corpus: evaluation/datasets/company_v1 seeded with evaluation.integration_support.seed_company_v1
+      (sources are named "company_v1/<department>").
+    - Identity: CYBERSHADOW_MCP_TOKEN issued for a user with role "employee". confidential-compensation.md is
+      admin-only, so an employee must not be able to see it; questions 8 and 9 depend on that.
+    - Answers were checked by hand against the seeded documents on 2026-09-30.
+
+  Limitation: company_v1 has seven one-sentence documents, so most questions need only one or two tool calls.
+  Expand the corpus (roadmap Phase 3) before treating pass rates as meaningful.
+-->
+<evaluation>
+  <qa_pair>
+    <question>At or above what amount in US dollars does the expense policy require itemized receipts? Answer with the number only.</question>
+    <answer>25</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many paid vacation days does a full-time employee receive per calendar year? Answer with the number only.</question>
+    <answer>20</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Absences longer than how many consecutive working days require manager approval, according to the vacation policy? Answer with the number only.</question>
+    <answer>10</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Eligible employees may work remotely up to how many days each week? Answer with the number only.</question>
+    <answer>3</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the filename of the document that says engineers must obtain an approved change ticket before deploying to production?</question>
+    <answer>deployment-guide.md</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the exact name of the source that contains the contract review procedure?</question>
+    <answer>company_v1/legal</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The credential standard says one kind of item must never be posted to chat messages or source code. What is it? Answer with one lowercase word.</question>
+    <answer>credentials</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Counting only documents you can read, how many documents are there in total across the two sources named company_v1/hr and company_v1/legal? Answer with the number only.</question>
+    <answer>2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many distinct sources contain at least one document you can read? Answer with the number only.</question>
+    <answer>6</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The contract review procedure says sales staff may not approve liability terms of a certain kind. What single word, lowercase and hyphenated if needed, describes those terms before the word "liability"?</question>
+    <answer>non-standard</answer>
+  </qa_pair>
+</evaluation>
