@@ -1,0 +1,92 @@
+[
+ {
+  "id": 1,
+  "patch_id": "SYN-KB-2026-001",
+  "vendor": "Orbit",
+  "product": "Orbit API Framework",
+  "version": "4.2.1",
+  "title": "Orbit API Framework 4.2.1",
+  "source_url": "https://example.invalid/SYN-KB-2026-001"
+ },
+ {
+  "id": 2,
+  "patch_id": "SYN-KB-2026-002",
+  "vendor": "Orbit",
+  "product": "Orbit Web Server",
+  "version": "2.9.4",
+  "title": "Orbit Web Server 2.9.4",
+  "source_url": "https://example.invalid/SYN-KB-2026-002"
+ },
+ {
+  "id": 3,
+  "patch_id": "SYN-KB-2026-003",
+  "vendor": "Ledger",
+  "product": "Ledger Cache",
+  "version": "7.0.3",
+  "title": "Ledger Cache 7.0.3",
+  "source_url": "https://example.invalid/SYN-KB-2026-003"
+ },
+ {
+  "id": 4,
+  "patch_id": "SYN-KB-2026-004",
+  "vendor": "PayGate",
+  "product": "PayGate SDK",
+  "version": "3.1.0",
+  "title": "Crypto components 3.1.0",
+  "source_url": "https://example.invalid/SYN-KB-2026-004"
+ },
+ {
+  "id": 5,
+  "patch_id": "SYN-KB-2026-005",
+  "vendor": "DirectoryOne",
+  "product": "DirectoryOne",
+  "version": "12.4",
+  "title": "DirectoryOne 12.4",
+  "source_url": "https://example.invalid/SYN-KB-2026-005"
+ },
+ {
+  "id": 6,
+  "patch_id": "SYN-KB-2026-006",
+  "vendor": "FileShare",
+  "product": "FileShare Pro",
+  "version": "5.2.2",
+  "title": "FileShare Pro 5.2.2",
+  "source_url": "https://example.invalid/SYN-KB-2026-006"
+ },
+ {
+  "id": 7,
+  "patch_id": "SYN-KB-2026-007",
+  "vendor": "SecureVPN",
+  "product": "SecureVPN",
+  "version": "8.1.5",
+  "title": "SecureVPN 8.1.5",
+  "source_url": "https://example.invalid/SYN-KB-2026-007"
+ },
+ {
+  "id": 8,
+  "patch_id": "SYN-KB-2026-008",
+  "vendor": "MailHub",
+  "product": "MailHub",
+  "version": "6.3.1",
+  "title": "MailHub 6.3.1",
+  "source_url": "https://example.invalid/SYN-KB-2026-008"
+ },
+ {
+  "id": 9,
+  "patch_id": "SYN-KB-2026-009",
+  "vendor": "Workstation",
+  "product": "Workstation OS",
+  "version": "2026-10",
+  "title": "Workstation security rollup October 2026",
+  "source_url": "https://example.invalid/SYN-KB-2026-009"
+ },
+ {
+  "id": 10,
+  "patch_id": "SYN-KB-2026-010",
+  "vendor": "DataKit",
+  "product": "Warehouse DB",
+  "version": "2026.10",
+  "title": "DataKit 2026.10",
+  "source_url": "https://example.invalid/SYN-KB-2026-010"
+ }
+]
