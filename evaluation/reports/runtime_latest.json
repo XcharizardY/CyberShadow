@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-11-23T15:49:00.486364+00:00",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.6",
+    "endpoint": "http://localhost:11434",
+    "embedding_model": "nomic-embed-text",
+    "llm_model": "llama3.2:3b"
+  },
+  "checks": [
+    {
+      "name": "migration_empty_database",
+      "status": "PASS",
+      "detail": "empty-schema migration and idempotent rerun succeeded"
+    },
+    {
+      "name": "configured_local_endpoint",
+      "status": "PASS",
+      "detail": "provider configuration accepted; cloud fallback is not configured"
+    },
+    {
+      "name": "ollama_embedding",
+      "status": "ENVIRONMENT-BLOCKED",
+      "detail": "Ollama unavailable: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "name": "ollama_generation",
+      "status": "ENVIRONMENT-BLOCKED",
+      "detail": "Ollama unavailable: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "name": "real_index_retrieval_generation",
+      "status": "ENVIRONMENT-BLOCKED",
+      "detail": "configured local Ollama models are unavailable"
+    },
+    {
+      "name": "real_sse_streaming",
+      "status": "ENVIRONMENT-BLOCKED",
+      "detail": "configured local Ollama models are unavailable"
+    },
+    {
+      "name": "real_mcp_search_acl",
+      "status": "ENVIRONMENT-BLOCKED",
+      "detail": "real semantic MCP validation requires available Ollama"
+    },
+    {
+      "name": "acl_indexing_rate_limit",
+      "status": "PASS",
+      "detail": "covered by deterministic backend regression suite; run python -m pytest backend/tests -q"
+    }
+  ]
+}
