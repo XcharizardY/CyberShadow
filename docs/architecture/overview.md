@@ -1,0 +1,26 @@
+# Architecture
+
+`Browser → React UI → FastAPI → authentication/authorization → local retrieval → grounded answer → cited response`
+
+Application metadata, documents, chunks, serialized local vectors, audit events, and document ACLs are held in SQLite for the prototype. The ingestion boundary parses an allow-list of file types and creates overlapping chunks. The retrieval boundary preprocesses queries, filters documents by role and ACL before scoring, fuses vector and lexical scores, then passes only permitted chunks to response assembly. A future provider interface should replace the deterministic embedding and answer baseline with locally hosted embedding and LLM providers without moving authorization into model code.
+
+MCP is a stdio process, not a permissive HTTP endpoint. It verifies a CyberShadow bearer token and invokes the same retrieval predicate.
+
+The assistant agent is a bounded tool-calling loop (`backend/app/services/agent.py`), interface-neutral like everything else: it never sees HTTP or a session. Its read tools reuse existing boundaries — `search_documents` runs the same permission-filtered retrieval as Ask (as the signed-in user, with the weak-match floor and sanitizer applying), `calculate` is an AST-whitelist evaluator with no `eval` and no access to files or the network, and Company-only `search_web` and `read_url` use `services/web.py`. Search sends the current user's message (up to 500 characters) to the configured DuckDuckGo HTML endpoint; it has no model-controlled arguments, so retrieved passages and prior tool output cannot be placed in the outbound query. Page reads use bounded public HTTPS GET requests with DNS/IP validation and pinning, redirect revalidation, standard ports, no cookies/credentials/browser state, and header/byte/time/page caps. Search results and page text are sanitized and passed to the model as untrusted reference data. The one writing tool cannot execute on the model's say-so: `create_file` returns a signed proposal (HMAC over user id, tool name, hashed arguments, expiry) that only `POST /api/v1/agent/approve` can turn into a database row, after re-validating every argument and refusing names the user already has. `GET /api/v1/agent/tools` describes the active tool set and only exposes web tools when Company workspace and web settings permit them.
+The web tool is deliberately narrower than the desktop browser. `services/web.py` resolves each destination, rejects any non-global answer (including loopback, RFC1918, link-local/metadata and reserved ranges), and connects to a pinned address while keeping TLS hostname verification against the original name. Redirects are handled one hop at a time and each destination is rechecked. The response has no cookie jar, proxy environment or Authorization header, refuses compressed bodies and non-text content types, and is read under a wall-clock deadline, header cap and byte cap. Search results and extracted page text go through instruction quarantine, are labelled untrusted, and are audited by host only; page content and query strings are never written to the audit log. The status API reports `workspace_type` and `web_access_enabled`; the UI discloses that a web search sends the current message to the configured search provider. The host or network firewall remains responsible for outbound egress policy.
+
+## Firewall telemetry
+
+The Firewall tab is a separate, administrator-only domain (ADR-029). `services/firewall_log.py` is a pure parser and
+detector for the normalized eight-column firewall log; `services/firewall_import.py` owns bounded uploads, natural-key
+deduplication, savepoint dry runs, lookback detection and import-run audit; `services/firewall_queries.py` owns
+newest-first, paged status/event/alert/history reads; and `services/firewall_alerts.py` owns the acknowledge/reopen
+transition and its audit row. `firewall_api.py` only validates request shapes and maps errors, and `main.py` bounds upload
+bodies before Starlette spools them. Firewall events are global network telemetry, so every route requires the
+administrator role and no folder ACL applies yet; adding host/asset mapping is deliberately deferred.
+
+## Indexing lifecycle
+
+Uploads create a `PENDING` indexing job and return HTTP 202. FastAPI runs the job after the response using an in-process worker, which records `RUNNING`, `COMPLETED`, `FAILED`, or `CANCELLED`, timestamps, duration, chunk count, and a bounded error. A matching source/path/content hash is skipped. A changed source/path becomes a new current revision: the previous revision and its chunks are retained as `superseded`, linked through `supersedes_id`/`revision_root_id`, and excluded from default retrieval. An explicit `supersedes_document_id` links a renamed replacement, and the history endpoint returns only revisions the caller may read (ADR-021). `schema_migrations` records additive SQLite prototype migrations; it is idempotent for empty and prior schemas.
+
+`evaluation.runtime_check` is the integration harness. It validates schema migration behavior, provider boundary configuration, provider availability, and labels real index/retrieval/generation/SSE/MCP work separately when a runtime is unavailable.

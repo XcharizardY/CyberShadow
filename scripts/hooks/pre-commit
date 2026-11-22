@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a commit inside the three-day checkpoint window.
+# The scheduled runner sets CYBERSHADOW_CHECKPOINT_COMMIT=1 for its own authorized commit.
+exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(dirname "$0")/pre-commit.ps1"

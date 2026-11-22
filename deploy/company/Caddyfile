@@ -1,0 +1,32 @@
+{$CYBERSHADOW_HOSTNAME} {
+	tls internal
+	encode zstd gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy https://company_api:8443 {
+			transport http {
+				tls_trust_pool file /run/cybershadow-ca/ca.crt
+				tls_server_name cybershadow-api
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		# The meta tag in index.html covers the Vite development server; this response header is the production
+		# enforcement point and also closes frame-ancestors, which a meta tag cannot express.
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+}
