@@ -314,29 +314,29 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
               placeholder={active?.kind === 'direct' ? `Message ${active.name}…` : 'Write a message to this group…'}
               disabled={!active || sending}
             />
-            {active && <small className="chat-keyboard-hint">Enter to send · Shift+Enter for a new line</small>}
-            <div className="chat-compose-bar">
-              <div className="chat-attach">
-                <label className="chat-attach-icon" htmlFor="chat-file">
-                  <Icon name="Paperclip" size={16} />
-                  <span className="chat-attach-tooltip">Attach a document</span>
-                </label>
-                <select id="chat-file" value={documentId} onChange={(event) => setDocumentId(event.target.value)} disabled={!active || sending} aria-label="Attach a document">
-                  <option value="">No file</option>
-                  {docs.map((doc) => <option key={doc.id} value={doc.id}>{doc.filename}</option>)}
-                </select>
-              </div>
-              <button
-                type="submit"
-                className="chat-send"
-                aria-label={sending ? 'Sending message' : 'Send message'}
-                title={sending ? 'Sending…' : 'Send message'}
-                disabled={!active || sending || (!body.trim() && !documentId)}
-              >
-                {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="Send" size={17} />}
-              </button>
+            <div className="chat-attach">
+              <label className="chat-attach-icon" htmlFor="chat-file">
+                <Icon name="Paperclip" size={16} />
+                <span className="chat-attach-tooltip">Attach a document</span>
+              </label>
+              <select id="chat-file" value={documentId} onChange={(event) => setDocumentId(event.target.value)} disabled={!active || sending} aria-label="Attach a document">
+                <option value="">No file</option>
+                {docs.map((doc) => <option key={doc.id} value={doc.id}>{doc.filename}</option>)}
+              </select>
             </div>
-            <small className="chat-footnote">Messages are stored encrypted. File access is checked again when each message is opened.</small>
+            <button
+              type="submit"
+              className="chat-send"
+              aria-label={sending ? 'Sending message' : 'Send message'}
+              title={sending ? 'Sending…' : 'Send message'}
+              disabled={!active || sending || (!body.trim() && !documentId)}
+            >
+              {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="Send" size={17} />}
+            </button>
+            <div className="chat-compose-meta">
+              {active && <small className="chat-keyboard-hint">Enter to send · Shift+Enter for a new line</small>}
+              <small className="chat-footnote">Messages are stored encrypted. File access is checked again when each message is opened.</small>
+            </div>
           </form>
         </div>
       </section>

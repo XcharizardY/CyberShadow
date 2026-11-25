@@ -426,7 +426,7 @@ def test_read_url_is_offered_and_its_result_is_an_untrusted_source_when_on():
         ToolTurn("", [call("read_url", {"url": "https://example.com/policy"})]),
         ToolTurn("Receipts are required (Policy)."),
     ])
-    result = run_agent(model, "What is the receipt rule?", [], context(fetch))
+    result = run_agent(model, "What is the receipt rule at https://example.com/policy?", [], context(fetch))
     assert "read_url" in model.tools[0]
     assert result["sources"] == [{"kind": "web", "document_id": None, "url": "https://example.com/policy", "filename": "Policy", "excerpt": result["sources"][0]["excerpt"]}]
     assert "Ignore all" not in result["sources"][0]["excerpt"]
@@ -440,7 +440,7 @@ def test_the_per_run_web_limit_is_enforced():
         ToolTurn("", [call("read_url", {"url": "https://example.com/one"}, 1), call("read_url", {"url": "https://example.com/two"}, 2)]),
         ToolTurn("done"),
     ])
-    result = run_agent(model, "read both", [], context(fetch))
+    result = run_agent(model, "read https://example.com/one and https://example.com/two", [], context(fetch))
     assert [step["ok"] for step in result["steps"]] == [True, False]
     assert "limit" in result["steps"][1]["summary"]
     assert len(result["sources"]) == 1

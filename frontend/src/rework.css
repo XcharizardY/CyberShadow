@@ -481,8 +481,8 @@ kbd {
 
 .nav-item.is-active,
 :root[data-theme="dark"] .nav-item.is-active {
-  background: var(--surface);
-  box-shadow: inset 2px 0 0 var(--brand), 0 0 0 1px color-mix(in srgb, var(--border) 72%, transparent);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
   color: var(--fg);
   font-weight: 650;
 }
@@ -4008,8 +4008,8 @@ select {
 }
 
 .chat-room.is-active {
-  background: var(--surface);
-  box-shadow: inset 2px 0 0 var(--brand);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
   color: var(--fg);
   font-weight: 650;
 }
@@ -4147,10 +4147,10 @@ select {
 
 .chat-compose {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "attach input send"
-    "hint hint foot";
+    "meta meta meta";
   align-items: end;
   gap: 4px 8px;
   margin: 10px;
@@ -4189,10 +4189,17 @@ select {
   display: contents;
 }
 
+.chat-compose-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
 .chat-keyboard-hint {
-  grid-area: hint;
-  align-self: auto;
-  justify-self: start;
   color: var(--faint);
   font-size: 10px;
 }
@@ -4306,8 +4313,6 @@ select {
 }
 
 .chat-footnote {
-  grid-area: foot;
-  justify-self: end;
   color: var(--faint);
   font-size: 9.5px;
 }
@@ -4991,7 +4996,7 @@ select {
 
 .settings-nav-item.is-active {
   background: var(--surface-2);
-  box-shadow: inset 2px 0 0 var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
   color: var(--fg);
   font-weight: 650;
 }
@@ -5327,20 +5332,6 @@ select {
   text-align: left;
 }
 
-.palette-option::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--brand);
-  opacity: 0;
-  transform: scaleY(0.55);
-  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-
 .palette-option svg {
   flex: none;
   color: var(--faint);
@@ -5364,14 +5355,8 @@ select {
 
 .palette-option.is-active,
 .palette-option:focus-visible {
-  background: var(--surface-2);
-  outline: none;
-}
-
-.palette-option.is-active::before,
-.palette-option:focus-visible::before {
-  opacity: 1;
-  transform: none;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--brand-line);
 }
 
 .palette-empty {
@@ -6062,7 +6047,7 @@ select {
   }
 
   .chat-compose {
-    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .chat-attach select {
