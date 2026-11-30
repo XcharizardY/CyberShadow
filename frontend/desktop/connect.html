@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <title>Connect to a Company workspace · CyberShadow</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, "Segoe UI", sans-serif; background: #101319; color: #eee8df; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 28px; }
+      main { width: min(100%, 510px); padding: 34px; border: 1px solid #3b3d42; border-radius: 16px; background: #191c22; box-shadow: 0 24px 80px #0005; }
+      .brand { color: #e9e1d5; font-family: Georgia, serif; font-size: 1.3rem; letter-spacing: .02em; }
+      .eyebrow { margin: 30px 0 8px; color: #c68b78; font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+      h1 { margin: 0; font-family: Georgia, serif; font-size: 1.8rem; font-weight: 500; }
+      p { color: #bdb8b0; line-height: 1.55; }
+      label { display: block; margin: 24px 0 8px; font-size: .9rem; font-weight: 600; }
+      input { width: 100%; border: 1px solid #55575d; border-radius: 8px; background: #101319; color: #f5f1eb; padding: 12px 14px; font: inherit; }
+      input:focus { outline: 2px solid #c68b78; outline-offset: 2px; }
+      button { width: 100%; min-height: 44px; margin-top: 16px; border: 1px solid transparent; border-radius: 8px; background: #7f0002; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+      button:disabled { cursor: wait; opacity: .65; }
+      button.secondary { margin-top: 10px; border-color: #4a4c52; background: transparent; color: #e7e0d6; }
+      .hint { margin: 9px 0 0; font-size: .82rem; }
+      .error { margin: 18px 0 0; padding: 11px 13px; border: 1px solid #a45d5e; border-radius: 8px; color: #ffcfcb; }
+      .privacy { margin: 23px 0 0; font-size: .8rem; }
+      .setup-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 22px 0 26px; padding: 0; list-style: none; }
+      .setup-steps li { display: flex; align-items: center; gap: 8px; color: #aaa69f; font-size: .82rem; }
+      .setup-steps li[aria-current="step"] { color: #f5f1eb; font-weight: 650; }
+      .setup-step-number { display: grid; place-items: center; width: 25px; height: 25px; flex: none; border: 1px solid #55575d; border-radius: 50%; font-size: .75rem; }
+      .setup-steps li[aria-current="step"] .setup-step-number { border-color: #c68b78; background: #7f0002; color: #fff; }
+      .setup-steps li[data-complete="true"] .setup-step-number { border-color: #6d8877; color: #b9d1c2; }
+      .connection-status { min-height: 20px; margin: 8px 0 0; color: #bdb8b0; font-size: .84rem; }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">CyberShadow</div>
+      <p class="eyebrow">Shared workspace</p>
+      <h1>Connect to your Company</h1>
+      <ol class="setup-steps" aria-label="Company setup progress">
+        <li aria-current="step"><span class="setup-step-number">1</span><span>Connect</span></li>
+        <li><span class="setup-step-number">2</span><span>Sign in</span></li>
+        <li><span class="setup-step-number">3</span><span>Ready</span></li>
+      </ol>
+      <p>Enter the secure server address your company administrator shared with you. Your sign-in and company files stay on that server.</p>
+      <label for="server-address">Company server address</label>
+      <input id="server-address" type="url" inputmode="url" autocomplete="url" required placeholder="https://company.example.com" aria-describedby="address-hint" />
+      <p class="hint" id="address-hint">The address must use HTTPS. Use an HTTP address only for localhost testing.</p>
+      <p class="error" id="connection-error" role="alert" hidden></p>
+      <button id="connect-button" type="button" aria-describedby="connection-status">Connect to Company workspace</button>
+      <p class="connection-status" id="connection-status" role="status" aria-live="polite"></p>
+      <button class="secondary" id="personal-button" type="button">Use Personal workspace on this computer</button>
+      <p class="privacy">CyberShadow checks that the address belongs to a Company workspace before connecting.</p>
+    </main>
+    <script src="./connection-renderer.js" defer></script>
+  </body>
+</html>

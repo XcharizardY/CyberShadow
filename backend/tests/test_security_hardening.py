@@ -75,6 +75,70 @@ def test_login_sets_an_httponly_cookie_and_the_cookie_authenticates(api):
     assert client.get("/api/v1/auth/me").json()["username"] == "active"  # no Authorization header
 
 
+def test_company_desktop_session_cookie_allows_secure_cross_origin_app(monkeypatch, api):
+    monkeypatch.setenv("CYBERSHADOW_MODE", "ON_PREMISES")
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    get_settings.cache_clear()
+    client, _, _ = api
+    response = login(client)
+    assert response.status_code == 200
+    cookie = response.headers["set-cookie"]
+    assert "SameSite=none" in cookie and "Secure" in cookie and "HttpOnly" in cookie
+    get_settings.cache_clear()
+
+
+def test_company_desktop_origin_is_allowed_but_other_origins_are_not(api):
+    client, _, _ = api
+    allowed = client.options("/api/v1/auth/providers", headers={
+        "Origin": "cybershadow://app",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert allowed.status_code == 200
+    assert allowed.headers["access-control-allow-origin"] == "cybershadow://app"
+    assert allowed.headers["access-control-allow-credentials"] == "true"
+    rejected = client.options("/api/v1/auth/providers", headers={
+        "Origin": "https://attacker.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert "access-control-allow-origin" not in rejected.headers
+
+
+def test_cookie_authenticated_company_write_rejects_a_foreign_origin(api):
+    client, _, _ = api
+    assert login(client).status_code == 200
+    rejected = client.post("/api/v1/auth/logout", headers={"Origin": "https://attacker.example"})
+    assert rejected.status_code == 403
+    assert client.get("/api/v1/auth/me").status_code == 200
+    accepted = client.post("/api/v1/auth/logout", headers={"Origin": "http://testserver"})
+    assert accepted.status_code == 200
+
+
+def test_company_cookie_authenticated_write_allows_only_the_desktop_origin(monkeypatch, api):
+    monkeypatch.setenv("CYBERSHADOW_MODE", "ON_PREMISES")
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    get_settings.cache_clear()
+    client, _, _ = api
+    token = login(client).json()["access_token"]
+    cookie = {"Cookie": f"{COOKIE}={token}"}
+
+    rejected = client.post("/api/v1/auth/logout", headers={**cookie, "Origin": "https://attacker.example"})
+    assert rejected.status_code == 403
+    missing = client.post("/api/v1/auth/logout", headers=cookie)
+    assert missing.status_code == 403
+    accepted = client.post("/api/v1/auth/logout", headers={**cookie, "Origin": "cybershadow://app"})
+    assert accepted.status_code == 200
+    get_settings.cache_clear()
+
+
+def test_api_does_not_serve_a_website_or_interactive_docs(api):
+    client, _, _ = api
+    assert client.get("/").status_code == 404
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+
 def test_logout_revokes_the_token_even_when_replayed_as_bearer(api):
     client, _, session_local = api
     token = login(client).json()["access_token"]

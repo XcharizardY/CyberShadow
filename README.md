@@ -1,25 +1,23 @@
-# CyberShadow — Personal Offline and Company LAN AI Workspaces
+# CyberShadow — Personal and Company Desktop Workspaces
 
-CyberShadow has two installation-level workspace types. **Personal** runs offline and works with local files. **Company** serves shared accounts, files and chat on a company LAN, with an agent that can search and read public websites. Role and folder permissions are enforced before retrieval, answers cite source chunks, and security-relevant activity is audited.
+CyberShadow is a Windows desktop app with two workspace types. **Personal** is for one person using local files. **Company** connects employees to one shared HTTPS server so their accounts, files, and chat work from different computers. Role and folder permissions are enforced before retrieval, answers cite source chunks, and security-relevant activity is audited.
 
 ## What is implemented
 
-- Installable Windows desktop packaging is available with Electron. The desktop app keeps the React UI and API on a single loopback origin, creates its database in the current Windows user’s application-data folder, and starts the Python service locally. Build prerequisites and commands are in [Windows desktop app](docs/operations/desktop-app.md).
-- Personal sign-in accepts the account username or its saved email. A new Personal workspace offers one first-run owner-account setup; Company accounts are provisioned by an administrator. A Company Google or OpenID Connect button appears after the operator configures that identity provider.
+- Installable Windows desktop packaging is available with Electron. Personal installs run locally; Company installs connect to a central HTTPS server. See [Windows desktop app](docs/operations/desktop-app.md) and [Shared Company workspace](docs/operations/company-server.md).
+- Personal sign-in accepts the account username or its saved email. Company admins invite employees in the desktop app; employees choose their own password with a one-time code that expires after seven days.
 - The source responsibility map is in [Source code map](docs/architecture/source-code-map.md).
 
 - Optional bring-your-own-key: with `CYBERSHADOW_MODE=CLOUD` and `CYBERSHADOW_USER_AI_KEYS_ENABLED=1`, each user can answer with their own hosted-model API key (OpenAI-compatible providers). Keys are encrypted at rest and never shown again; the user must confirm that questions and retrieved passages leave the machine. It is refused in LOCAL mode, so the no-cloud-fallback guarantee holds by default.
-- FastAPI v1 API with PBKDF2 password authentication and signed tokens that must carry an expiry. Browsers receive the token in an HttpOnly, SameSite session cookie, so page scripts and `localStorage` never hold it; CLI and MCP clients keep using bearer tokens. Logout denylists the token's `jti` immediately, and a failed-login throttle keys on the real client IP (honouring `X-Forwarded-For` only from configured trusted proxies).
+- FastAPI v1 API with PBKDF2 password authentication and signed tokens that must carry an expiry. The desktop renderer receives the session in an HttpOnly, SameSite cookie, so its scripts cannot read the token; CLI and MCP clients keep using bearer tokens. Logout denylists the token's `jti` immediately, and a failed-login throttle keys on the real client IP (honouring `X-Forwarded-For` only from configured trusted proxies).
 - Admin, manager, and employee roles; retrieval and document reads are authorization filtered server-side.
 - Initial company file library with nested folders, user/group sharing, inherited viewer/contributor/folder-manager permissions, and deny-wins authorization shared by document reads and AI retrieval. Enable both content encryption and whole-database SQLCipher with separate recovery-backed secrets before using it; see [company library security setup](docs/company-library-security.md).
 - Group chat rooms follow existing company group membership, and coworkers can direct-message only while they share a group. Message text is encrypted at rest, membership changes take effect immediately, and attached file links are hidden when a reader loses document access; see [company chat](docs/company-chat.md).
-- Optional company-network Compose profile serving the production UI through HTTPS and proxying to the private API over verified TLS; the API has no published host port, and development ports bind to localhost. The built-in Caddy CA must be installed as trusted by company devices, and the host volume and backups still require full-volume encryption; see [deployment instructions](docs/operations/deployment.md).
 - Ingestion for PDF, DOCX, TXT, Markdown, HTML, and CSV. Identical content is not re-indexed; changed same-name uploads become a new current revision and keep the previous one as history.
 - Configurable local Ollama embeddings and generation (`nomic-embed-text` / `llama3.2:3b` by default), with no cloud fallback. Deterministic vectors remain only for CI benchmarks.
 - Grounded local answers and streaming with citations created only from retrieved chunks.
 - A tool-calling assistant: it can search permitted documents, calculate exactly, search the public web in Company workspaces, and read public pages. Web search sends the current user message's first 500 characters to DuckDuckGo. The search query does not include retrieved file passages. Web pages are fetched by the server without cookies, credentials, browser profiles, JavaScript, forms or downloads. The reader rejects localhost and private, link-local and metadata addresses, pins validated DNS addresses, checks redirects, and caps time, bytes, headers and pages per run. Page and search-result text is untrusted. The assistant can only propose writing a file, which a person must review and approve. Outside LOCAL deployment mode, approval tokens use their own `CYBERSHADOW_AGENT_APPROVAL_SECRET`, never the JWT secret.
-- Personal workspace type is offline and file-only. Company workspace type enables shared accounts, files and chat on the company LAN. Its web requests leave the LAN through the host or network firewall. Docker Compose does not enforce outbound firewall rules, so the operator must configure them on the host or network.
-- The company-network Compose profile serves the UI over HTTPS and proxies to the API on a private network. It selects `CYBERSHADOW_WORKSPACE_TYPE=COMPANY` and enables the web agent. Install the built-in Caddy CA on company devices and encrypt the host volume and backups. See [deployment instructions](docs/operations/deployment.md).
+- Personal workspace data stays on the computer. Company workspace data is shared through the configured server; public self-sign-up is off by default.
 - MCP stdio server that requires a CyberShadow JWT and uses the same permission check.
 - React/TypeScript interface for search, citations, documents, the assistant agent (tool-call ledger, approval cards, per-user files), and the privacy/deployment state.
 - Read-only security workspace: when the signed-in user can read at least one security record or advisory/playbook/runbook document, a Security tab offers scoped security Q&A with server-built typed citations, compact evidence cards, withheld-state banners and a tool ledger. The tab adds a readability status view for every user, and administrators (including on an empty database) also get global connector health, recent runs and a dry-run-first scanner/CVE import screen with bounded errors and run history. A cross-layer regression suite covers import-to-ask authorization, folder-deny revocation, idempotent re-import, partial/full snapshots, stale refresh, injection quarantine and oversized uploads. Findings/assets/CVE tables and answer feedback follow in later slices.
@@ -55,29 +53,13 @@ How it got there, with every experiment that did not ship, is in [results for co
 
 ## Quick start
 
-Copy `.env.example` to `.env`, set a unique `CYBERSHADOW_JWT_SECRET` and a unique bootstrap administrator password, then run:
+Install the Windows desktop app using the [desktop app instructions](docs/operations/desktop-app.md). For a development checkout, build the frontend and launch Electron with `npm run desktop:dev` from `frontend/`. The app creates its database and local signing secret under the current Windows user's app-data directory. It does not start a web-hosted UI.
 
-```powershell
-docker compose up --build
-```
-
-Open `http://localhost:5173` and sign in using the bootstrap credentials in your untracked `.env`. The bootstrap account is created only when the database has no account with that username. The web UI and API must be same-site (the default is `localhost` for both): the session cookie is `SameSite=Lax`, so pointing the UI at `localhost` and the API at `127.0.0.1` makes them different sites and the cookie will not be sent. Behind a reverse proxy, also set `CYBERSHADOW_TRUSTED_PROXIES` and serve over TLS.
-
-The default configuration selects a Personal workspace. To run the Company LAN profile, configure the encryption and production secrets in `.env`, then start `docker compose --profile company-network up --build -d`. This profile enables public web search and reading. The search service receives the current user message, so avoid using web search for private queries. Apply outbound restrictions through the host or network firewall.
-
-For local development:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install --require-hashes -r backend/requirements.lock
-uvicorn app.main:app --app-dir backend --reload
-cd frontend; npm install; npm run dev
-```
+The backend-only Docker Compose service remains available for API development and diagnostics.
 
 ## API and MCP
 
-OpenAPI is available at `http://localhost:8000/docs`. All application APIs live under `/api/v1`.
+For the backend-only development service, OpenAPI is available at `http://localhost:8000/docs`. The desktop app uses a random loopback port and does not expose its API to the network. All application APIs live under `/api/v1`.
 
 Administrators manage permissions through `/api/v1/admin` (all mutations are audited and take effect on the next request):
 

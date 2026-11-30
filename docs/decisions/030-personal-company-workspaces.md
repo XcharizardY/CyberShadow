@@ -39,3 +39,11 @@ CyberShadow serves two operating settings: one person using local files without 
 ## Clarification (2026-11-24)
 
 A temporary tier only **caps** the folder level that ACL rules grant (viewer/intern = viewer, freelancer = contributor, manager = folder manager). It never grants access on its own: a temporary account sees a folder, its files, its security assets and its ACL screen only after an explicit allow rule, and an explicit deny still wins. The first implementation added the tier as a grant on every folder; `_effective_folder_access` now applies it as a cap only, with regression tests in `backend/tests/test_admin_api.py`.
+
+## Product scope clarification (2026-11-26)
+
+The product is now a Windows desktop app. The Company workspace is local to the current computer; the company-network Compose profile, browser UI deployment and LAN readiness runbook were removed. Company public-web tools, when enabled, are outbound assistant features and do not expose a hosted app.
+
+## Product scope clarification (2026-11-27)
+
+The Company workspace is now shared through a central HTTPS server so employees can connect from different computers using the CyberShadow desktop app. Personal remains local to one computer. See [ADR-032](032-shared-company-server.md) and [Company server operations](../operations/company-server.md). This supersedes the 2026-11-26 Company-local clarification.

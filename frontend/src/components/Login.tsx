@@ -31,6 +31,8 @@ function readableApiError(detail: unknown): string | null {
 export function Login({ onLogin }: { onLogin: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [invitationCode, setInvitationCode] = useState('');
+  const [invitationPassword, setInvitationPassword] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
   const [setupAvailable, setSetupAvailable] = useState(false);
   const [workspaceType, setWorkspaceType] = useState<'PERSONAL' | 'COMPANY' | ''>('');
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const [redeemingInvitation, setRedeemingInvitation] = useState(false);
 
   useEffect(() => {
     fetch(API + '/api/v1/auth/providers', { credentials: 'include' })
@@ -50,15 +53,18 @@ export function Login({ onLogin }: { onLogin: () => void }) {
       .catch(() => { setProviders([]); setSetupAvailable(false); setWorkspaceType(''); });
   }, []);
 
+  const creatingAccountForm = creatingAccount;
+
   const workspaceLabel = workspaceType === 'PERSONAL'
     ? 'Personal · Offline workspace'
     : workspaceType === 'COMPANY'
       ? 'Company · Shared workspace'
       : 'Private knowledge manual';
+  const companySetup = workspaceType === 'COMPANY' || API.startsWith('https://');
   const workspaceSummary = workspaceType === 'PERSONAL'
     ? 'Ask your local assistant about files in this workspace. Personal mode has no web tools and keeps AI requests on this machine.'
-    : workspaceType === 'COMPANY'
-      ? 'Search shared company files within your role. Public web search and page reading depend on company settings.'
+    : companySetup
+      ? 'Your Company workspace is shared with your team. Your account only opens the files your role allows.'
       : 'Search the documents your role already permits. Every answer cites the passage it came from, so you can check the reasoning instead of guessing.';
   const privacySummary = workspaceType === 'PERSONAL'
     ? 'No third-party scripts or tracking. Personal mode uses its local AI service and keeps web access off.'
@@ -69,18 +75,44 @@ export function Login({ onLogin }: { onLogin: () => void }) {
     setError('');
     setBusy(true);
     try {
-      const r = await fetch(API + (creatingAccount ? '/api/v1/auth/setup' : '/api/v1/auth/login'), {
+      const endpoint = redeemingInvitation
+        ? '/api/v1/auth/invitations/redeem'
+        : creatingAccount
+          ? '/api/v1/auth/setup'
+          : '/api/v1/auth/login';
+      const r = await fetch(API + endpoint, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, ...(creatingAccount && email.trim() ? { email: email.trim() } : {}) }),
+        body: JSON.stringify(redeemingInvitation
+          ? { code: invitationCode.trim(), password: invitationPassword }
+          : { username, password, ...(creatingAccount && email.trim() ? { email: email.trim() } : {}) }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw Error(readableApiError(j.detail) || (creatingAccount ? 'Could not create the account. Check the details and try again.' : 'Sign in failed. Check your username and password.'));
+      if (!r.ok) {
+        if (redeemingInvitation && r.status === 429) {
+          setError('There have been too many invitation attempts. Wait a few minutes, then try again.');
+          return;
+        }
+        if (redeemingInvitation) {
+          throw Error('That invitation code is invalid or has expired. Check the code with your administrator and try again.');
+        }
+        if (companySetup && !creatingAccountForm && r.status === 401) {
+          setError('That username or password did not match. Check the login details from your administrator and try again.');
+          return;
+        }
+        if (companySetup && !creatingAccountForm && r.status === 429) {
+          setError('There have been too many sign-in attempts. Wait a few minutes, then try again.');
+          return;
+        }
+        throw Error(readableApiError(j.detail) || (creatingAccountForm ? 'Could not create the account. Check the details and try again.' : 'Sign in failed. Check your username and password.'));
+      }
       onLogin(); // the session cookie is set by the response; no token enters JavaScript
     } catch (err: any) {
       setError(/failed to fetch|network ?error|load failed|fetch failed/i.test(err?.message || '')
-        ? 'CyberShadow could not reach its local service. Restart the app or check that the server is running, then try again.'
+        ? companySetup
+          ? 'CyberShadow could not reach the Company server. Check your internet connection and try again. If it continues, ask your company administrator for help.'
+          : 'CyberShadow could not reach its service. Check your connection or ask your administrator to check the Company server.'
         : err?.message || 'Sign in failed. Check your username and password.');
     } finally {
       setBusy(false);
@@ -133,48 +165,69 @@ export function Login({ onLogin }: { onLogin: () => void }) {
 
         <form className="login-card" onSubmit={submit}>
           <div className="login-intro">
-            <h2>{creatingAccount ? 'Create your account' : 'Sign in'}</h2>
+            {companySetup && (
+              <ol className="company-setup-progress" aria-label="Company setup progress">
+                <li data-complete="true"><span>1</span><span>Connect</span></li>
+                <li aria-current="step"><span>2</span><span>Sign in</span></li>
+                <li><span>3</span><span>Ready</span></li>
+              </ol>
+            )}
+            <h2>{redeemingInvitation ? 'Join your Company' : creatingAccount ? 'Create your account' : 'Sign in'}</h2>
             <p>
-              {creatingAccount
+              {redeemingInvitation
+                ? 'Enter the one-time invitation code from your administrator, then choose a password for your Company account.'
+                : creatingAccount
                 ? 'Set up the owner account for this Personal workspace.'
                 : setupAvailable
                   ? 'Sign in to your workspace or create its first Personal account.'
                   : workspaceType === 'PERSONAL'
                     ? 'This Personal workspace already has an owner account. Sign in with that account’s username and password.'
-                    : workspaceType === 'COMPANY'
-                      ? 'Use your company account. If you do not have one, ask your company administrator to create it.'
+                    : companySetup
+                      ? 'Use the username and password your company administrator gave you. If you do not have them or forgot your password, ask your administrator for help.'
                       : 'Use your workspace account to open CyberShadow.'}
             </p>
           </div>
 
           <div className="login-fields">
-            <div className="field">
-              <label htmlFor="login-username">{creatingAccount ? 'Username' : 'Username or work email'}</label>
-              <input
-                id="login-username"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                maxLength={creatingAccount ? 80 : 320}
-                pattern={creatingAccount ? '[A-Za-z0-9_.-]{3,80}' : undefined}
-                required
-              />
-              {creatingAccount && <small>Use 3–80 letters, numbers, periods, underscores, or hyphens.</small>}
-            </div>
-            <div className="field">
-              <label htmlFor="login-password">{creatingAccount ? 'Create password' : 'Password'}</label>
-              <input
-                id="login-password"
-                type="password"
-                autoComplete={creatingAccount ? 'new-password' : 'current-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={creatingAccount ? 12 : undefined}
-                maxLength={256}
-                required
-              />
-              {creatingAccount && <small>Use at least 12 characters.</small>}
-            </div>
+            {redeemingInvitation ? <>
+              <div className="field">
+                <label htmlFor="invitation-code">Invitation code</label>
+                <input id="invitation-code" autoComplete="one-time-code" value={invitationCode} onChange={(e) => setInvitationCode(e.target.value.trim())} minLength={43} maxLength={43} pattern="[A-Za-z0-9_-]{43}" required />
+              </div>
+              <div className="field">
+                <label htmlFor="invitation-password">Choose password</label>
+                <input id="invitation-password" type="password" autoComplete="new-password" value={invitationPassword} onChange={(e) => setInvitationPassword(e.target.value)} minLength={12} maxLength={256} required />
+                <small>Use at least 12 characters.</small>
+              </div>
+            </> : <>
+              <div className="field">
+                <label htmlFor="login-username">{creatingAccountForm ? 'Username' : 'Username or work email'}</label>
+                <input
+                  id="login-username"
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  maxLength={creatingAccountForm ? 80 : 320}
+                  pattern={creatingAccountForm ? '[A-Za-z0-9_.-]{3,80}' : undefined}
+                  required
+                />
+                {creatingAccountForm && <small>Use 3–80 letters, numbers, periods, underscores, or hyphens.</small>}
+              </div>
+              <div className="field">
+                <label htmlFor="login-password">{creatingAccountForm ? 'Create password' : 'Password'}</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete={creatingAccountForm ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={creatingAccountForm ? 12 : undefined}
+                  maxLength={256}
+                  required
+                />
+                {creatingAccountForm && <small>Use at least 12 characters.</small>}
+              </div>
+            </>}
           </div>
           {creatingAccount && (
             <div className="field">
@@ -191,10 +244,10 @@ export function Login({ onLogin }: { onLogin: () => void }) {
 
           <button className="btn btn-primary btn-block" disabled={busy}>
             {busy ? (
-              creatingAccount ? 'Creating account…' : 'Signing in…'
+              creatingAccountForm || redeemingInvitation ? 'Creating account…' : 'Signing in…'
             ) : (
               <>
-                {creatingAccount ? 'Create account' : 'Sign in'}
+                {redeemingInvitation ? 'Create account' : creatingAccount ? 'Create account' : 'Sign in'}
                 <Icon name="Chevron" size={15} />
               </>
             )}
@@ -206,20 +259,19 @@ export function Login({ onLogin }: { onLogin: () => void }) {
             </button>
           )}
 
+          {workspaceType === 'COMPANY' && (
+            <button type="button" className="btn btn-ghost btn-block" onClick={() => { setRedeemingInvitation((value) => !value); setInvitationCode(''); setInvitationPassword(''); setError(''); }}>
+              {redeemingInvitation ? 'Back to sign in' : 'I have a Company invitation code'}
+            </button>
+          )}
+
           {providers.length > 0 && (
-            <div className="login-provider-list" aria-label="Other sign-in options">
-              <p className="login-provider-divider"><span>or continue with</span></p>
-              {providers.map((provider) => (
-                <a className="btn btn-ghost btn-block" key={provider.id} href={`${API}/api/v1/auth/oidc/${provider.id}/start`}>
-                  {provider.name}
-                </a>
-              ))}
-            </div>
+            <p className="login-foot">External sign-in is not available in this desktop app yet. Use your CyberShadow username and password.</p>
           )}
 
           <p className="login-foot">
             <span className="dot dot-ok" />
-            Session protected by a private browser cookie
+            Session protected by a private app cookie
           </p>
         </form>
       </div>

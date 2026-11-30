@@ -112,7 +112,7 @@ def set_session_cookie(response: Response, token: str) -> None:
         max_age=settings.access_token_minutes * 60,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite="none" if settings.effective_workspace_type.value == "COMPANY" else "lax",
         path="/",
     )
     response.headers["Cache-Control"] = "no-store"

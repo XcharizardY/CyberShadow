@@ -8,6 +8,9 @@ import './manual.css';
 import './brand.css';
 import './minimal.css';
 import './login-polish.css';
+import './company-onboarding.css';
+import './chat-unread.css';
+import './admin-setup.css';
 
 try {
   const saved = localStorage.getItem('cybershadow-theme');

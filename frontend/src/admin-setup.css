@@ -1,0 +1,134 @@
+.admin-setup-checklist {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.admin-setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-setup-head h2 {
+  margin: 2px 0 5px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.admin-setup-head .muted {
+  font-size: 12.5px;
+}
+
+.admin-setup-head .eyebrow-label {
+  margin-bottom: 0;
+}
+
+.admin-setup-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-setup-progress progress {
+  width: min(220px, 45%);
+  height: 7px;
+  accent-color: var(--brand);
+}
+
+.admin-setup-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-setup-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.admin-setup-mark {
+  color: var(--faint);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.admin-setup-item.is-complete .admin-setup-mark,
+.admin-setup-item.is-complete .admin-setup-state {
+  color: var(--ok);
+}
+
+.admin-setup-copy h3 {
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.admin-setup-copy p,
+.admin-setup-guidance {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.admin-setup-state {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.admin-setup-action {
+  white-space: nowrap;
+}
+
+.admin-setup-guidance {
+  grid-column: 2 / -1;
+  color: var(--muted);
+}
+
+.admin-setup-ready {
+  padding: 11px 12px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#admin-setup-folders,
+#admin-setup-people {
+  scroll-margin-top: 18px;
+}
+
+@media (max-width: 720px) {
+  .admin-setup-head {
+    flex-direction: column;
+  }
+
+  .admin-setup-item {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .admin-setup-action {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .admin-setup-guidance {
+    grid-column: 2 / -1;
+  }
+}

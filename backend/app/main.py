@@ -2,8 +2,6 @@
 
 import json
 import logging
-import base64
-import hashlib
 import os
 import re
 import secrets
@@ -14,15 +12,15 @@ from contextlib import asynccontextmanager
 from typing import Literal
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-import jwt
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, defer, joinedload
 from .config import WorkspaceType, get_settings
 from .admin import router as admin_router
+from .auth_api import _utc_iso, client_ip, login_throttle, router as auth_router
 from .chat import router as chat_router
 from .firewall_api import router as firewall_router
 from .security_api import router as security_router
@@ -32,17 +30,17 @@ from .ingestion import VALID_ROLES, extract_text, safe_filename
 from .indexing import fail_interrupted_jobs, run_upload_job
 from .migrations import apply_migrations
 from .llm import AI_PROVIDER_PRESETS, LLMProvider, LLMProviderError, OpenAICompatibleLLMProvider, get_llm_provider
-from .models import AuditEvent, Chunk, Document, DocumentChangeRequest, Folder, Group, IndexingJob, Source, User, UserAISetting, UserIdentity
+from .models import AuditEvent, Chunk, Document, DocumentChangeRequest, Folder, Group, IndexingJob, Source, User, UserAISetting
 from .rag import NO_CONTEXT_RESPONSE, Retrieved, build_messages, context_window, deterministic_procurement_nda_answer, deterministic_threshold_answer, is_no_context, quarantine_instructions
 from .evidence import closest_passage, unsupported_reason
-from .security import MCP_SCOPE, can_read_document, current_user, hash_password, issue_mcp_token as issue_mcp_token_service, list_mcp_tokens, require_role, revoke_all_mcp_tokens, revoke_login_token, revoke_mcp_token, needs_rehash, set_session_cookie, token_for, token_is_active, verify_login, verify_password
+from .security import can_read_document, current_user, hash_password, require_role
 from .services.audit import audit, clean_request_id, prune_audit_events
-from .services.client_ip import resolve_client_ip
+from .services.chat_read_state import initialize_group_read_state
 from .services.status import describe_deployment
-from .services.accounts import is_user_active, utcnow_naive
+from .services.accounts import utcnow_naive
 from .services.authorization import can_read_folder, can_write_folder, effective_folder_levels, readable_document_ids, readable_documents_query
 from .services.document_changes import can_review_change, change_json, visible_change
-from .services.login_throttle import LoginThrottle
+from .services.company_setup import company_setup_progress
 from .services.ai_keys import delete_setting as delete_ai_setting, describe as describe_ai_setting, provider_for as user_ai_provider, save_setting as save_ai_setting
 from .services.retrieval import RetrievalError, retrieve as _retrieve
 from .services.security_documents import SecurityDocumentError, normalize_security_kind
@@ -89,16 +87,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="CyberShadow Knowledge Platform", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="CyberShadow API", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 MAX_RATE_LIMIT_CLIENTS = 10_000
 rate_windows: OrderedDict[str, deque[float]] = OrderedDict()
-login_throttle = LoginThrottle()
-app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in get_settings().cors_origins.split(",") if origin.strip()], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(chat_router)
 app.include_router(firewall_router)
 app.include_router(security_router)
-
 
 class _UploadBodyTooLarge(HTTPException):
     def __init__(self):
@@ -167,21 +163,29 @@ class UploadBodyLimitMiddleware:
 
 
 app.add_middleware(UploadBodyLimitMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["cybershadow://app"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["Content-Disposition", "X-Export-Rows", "X-Export-Total", "X-Export-Truncated", "X-Request-ID"],
+)
 
 
-def client_ip(request: Request) -> str:
-    """The socket peer, unless that peer is a configured proxy: then the first untrusted X-Forwarded-For hop."""
-    return resolve_client_ip(
-        request.client.host if request.client else None,
-        request.headers.get("X-Forwarded-For"),
-        get_settings().trusted_proxy_networks,
-    )
 
 
 @app.middleware("http")
 async def request_context(request: Request, call_next):
     request.state.request_id = clean_request_id(request.headers.get("X-Request-ID"))
     settings = get_settings()
+    if request.url.path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        if request.cookies.get(settings.session_cookie_name):
+            origin = request.headers.get("Origin", "")
+            is_company = settings.effective_workspace_type == WorkspaceType.COMPANY
+            allowed_origin = "cybershadow://app" if is_company else str(request.base_url).rstrip("/")
+            if (is_company or origin) and origin != allowed_origin:
+                return JSONResponse({"detail": "Request origin is not allowed"}, status_code=403)
     if request.url.path.startswith("/api/"):
         # One bucket per client across all API paths prevents arbitrary path names from creating unbounded buckets.
         key = client_ip(request)
@@ -211,24 +215,9 @@ async def request_context(request: Request, call_next):
     return response
 
 
-class Login(BaseModel): username: str = Field(max_length=320); password: str = Field(max_length=256)
-class InitialAccount(BaseModel):
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,80}$")
-    password: str = Field(min_length=12, max_length=256)
-    email: str | None = Field(default=None, max_length=320)
 
-    @model_validator(mode="after")
-    def normalize_email(self):
-        if self.email is not None:
-            self.email = self.email.strip().lower()
-            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", self.email):
-                raise ValueError("Enter a valid email address")
-        return self
-class PasswordChange(BaseModel):
-    current_password: str = Field(min_length=1, max_length=256)
-    new_password: str = Field(min_length=12, max_length=256)
 
-class Token(BaseModel): access_token: str; token_type: str = "bearer"
+
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     limit: int = Field(5, ge=1, le=20)
@@ -285,322 +274,42 @@ def desktop_ready(request: Request):
         raise HTTPException(404, "Not found")
     return {"ready": True}
 
-@app.post("/api/v1/auth/login", response_model=Token)
-def login(payload: Login, request: Request, response: Response, db: Session = Depends(get_db)):
-    settings = get_settings()
-    peer_ip = client_ip(request)
-    identifier = payload.username.strip()
-    account_key, ip_key = f"account|{peer_ip}|{identifier.lower()}", f"ip|{peer_ip}"
-    wait = max(
-        login_throttle.retry_after(account_key, settings.login_max_failures, settings.login_lockout_seconds),
-        login_throttle.retry_after(ip_key, settings.login_ip_max_failures, settings.login_lockout_seconds),
-    )
-    if wait:  # checked before the password, so a blocked client also costs no PBKDF2 time
-        audit(db, "authentication", "authentication", outcome="throttled", request_id=request.state.request_id)
-        raise HTTPException(429, f"Too many failed login attempts. Try again in {wait} seconds.", headers={"Retry-After": str(wait)})
-    user = db.query(User).filter_by(username=identifier).one_or_none()
-    if user is None and "@" in identifier:
-        user = db.query(User).filter(User.email == identifier.lower()).one_or_none()
-    if not verify_login(user, payload.password) or not is_user_active(user):  # password is always checked first so timing does not reveal inactive accounts
-        login_throttle.record_failure(account_key, settings.login_lockout_seconds)
-        login_throttle.record_failure(ip_key, settings.login_lockout_seconds)
-        audit(db, "authentication", "authentication", outcome="denied", request_id=request.state.request_id)
-        raise HTTPException(401, "Invalid credentials")
-    login_throttle.clear(account_key)
-    login_throttle.clear(ip_key)
-    if needs_rehash(user.password_hash):  # upgrade legacy or weaker hashes while the verified plaintext is in hand
-        user.password_hash = hash_password(payload.password)
-        db.commit()
-    audit(db, user.username, "authentication", request_id=request.state.request_id)
-    access_token = token_for(user)
-    # The browser authenticates with this cookie, which page scripts cannot read. The JSON token remains for CLI/MCP clients.
-    set_session_cookie(response, access_token)
-    return Token(access_token=access_token)
-
-
-def _oidc_providers():
-    settings = get_settings()
-    if settings.effective_workspace_type != WorkspaceType.COMPANY:
-        return []
-    providers = []
-    if settings.google_client_id and settings.google_client_secret:
-        providers.append({"id": "google", "name": "Google"})
-    if all((settings.oidc_issuer, settings.oidc_authorization_endpoint, settings.oidc_token_endpoint,
-            settings.oidc_jwks_uri, settings.oidc_client_id, settings.oidc_client_secret)):
-        providers.append({"id": "oidc", "name": settings.oidc_provider_name})
-    return providers
-
-
-def _oidc_config(provider: str):
-    settings = get_settings()
-    if provider == "google" and settings.google_client_id and settings.google_client_secret:
-        return {
-            "client_id": settings.google_client_id, "client_secret": settings.google_client_secret,
-            "issuer": "https://accounts.google.com", "issuers": {"https://accounts.google.com", "accounts.google.com"},
-            "authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth",
-            "token_endpoint": "https://oauth2.googleapis.com/token",
-            "jwks_uri": "https://www.googleapis.com/oauth2/v3/certs",
-        }
-    if provider == "oidc" and any(item["id"] == "oidc" for item in _oidc_providers()):
-        return {
-            "client_id": settings.oidc_client_id, "client_secret": settings.oidc_client_secret,
-            "issuer": settings.oidc_issuer, "issuers": {settings.oidc_issuer},
-            "authorization_endpoint": settings.oidc_authorization_endpoint,
-            "token_endpoint": settings.oidc_token_endpoint, "jwks_uri": settings.oidc_jwks_uri,
-        }
-    raise HTTPException(404, "Sign-in provider is unavailable")
-
-
-def _oidc_redirect_uri(request: Request, provider: str) -> str:
-    configured = get_settings().public_url.rstrip("/")
-    if configured:
-        return f"{configured}/api/v1/auth/oidc/{provider}/callback"
-    # Local development convenience. Company installations should set PUBLIC_URL to their HTTPS origin.
-    if request.url.hostname in {"localhost", "127.0.0.1", "::1"}:
-        return f"{str(request.base_url).rstrip('/')}/api/v1/auth/oidc/{provider}/callback"
-    raise HTTPException(503, "External sign-in requires CYBERSHADOW_PUBLIC_URL")
-
-
-@app.get("/api/v1/auth/providers")
-def auth_providers(db: Session = Depends(get_db)):
-    settings = get_settings()
-    setup_available = settings.effective_workspace_type == WorkspaceType.PERSONAL and db.query(User.id).first() is None
-    return {
-        "providers": _oidc_providers(),
-        "account_setup_available": setup_available,
-        "workspace_type": settings.effective_workspace_type.value,
-    }
 
 
 
 
-@app.post("/api/v1/auth/setup", response_model=Token)
-def setup_initial_account(payload: InitialAccount, request: Request, response: Response, db: Session = Depends(get_db)):
-    """Create the single initial owner account on an empty Personal installation."""
-    if get_settings().effective_workspace_type != WorkspaceType.PERSONAL:
-        raise HTTPException(404, "Initial account setup is available only for Personal workspaces")
-    try:
-        # The installation database is SQLite. BEGIN IMMEDIATE serializes simultaneous first-run setup attempts
-        # across workers, so only one request can observe an empty user table and become its owner.
-        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
-        if db.query(User.id).first() is not None:
-            db.rollback()
-            raise HTTPException(409, "This workspace already has an account. Ask an administrator to create accounts.")
-        user = User(username=payload.username, password_hash=hash_password(payload.password), email=payload.email, role="admin")
-        db.add(user)
-        db.flush()
-        audit(db, user.username, "initial_account_setup", outcome="success", request_id=request.state.request_id)
-        db.commit()
-    except HTTPException:
-        raise
-    except Exception:
-        db.rollback()
-        logger.exception("Initial Personal account setup failed")
-        raise HTTPException(503, "Account setup could not be completed. Please retry.") from None
-    access_token = token_for(user)
-    set_session_cookie(response, access_token)
-    return Token(access_token=access_token)
 
 
-@app.get("/api/v1/auth/oidc/{provider}/start")
-def oidc_start(provider: str, request: Request):
-    if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
-        raise HTTPException(404, "Sign-in provider is unavailable")
-    config = _oidc_config(provider)
-    if provider not in {item["id"] for item in _oidc_providers()}:
-        raise HTTPException(404, "Sign-in provider is unavailable")
-    state, nonce, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    expires = int(time.time()) + 600
-    flow = jwt.encode({"state": state, "nonce": nonce, "verifier": verifier, "provider": provider,
-                       "exp": expires, "purpose": "oidc_login"}, get_settings().jwt_secret,
-                      algorithm=get_settings().jwt_algorithm)
-    redirect_uri = _oidc_redirect_uri(request, provider)
-    query = {
-        "client_id": config["client_id"], "redirect_uri": redirect_uri, "response_type": "code",
-        "scope": "openid email profile", "state": state, "nonce": nonce,
-        "code_challenge": challenge, "code_challenge_method": "S256",
-    }
-    from urllib.parse import urlencode
-    separator = "&" if "?" in config["authorization_endpoint"] else "?"
-    redirect = RedirectResponse(config["authorization_endpoint"] + separator + urlencode(query), status_code=302)
-    redirect.set_cookie("cybershadow_oidc_flow", flow, max_age=600, httponly=True,
-                        secure=get_settings().cookie_secure, samesite="lax", path="/api/v1/auth/oidc")
-    return redirect
 
 
-@app.get("/api/v1/auth/oidc/{provider}/callback")
-async def oidc_callback(provider: str, request: Request, db: Session = Depends(get_db)):
-    if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
-        raise HTTPException(404, "Sign-in provider is unavailable")
-    config = _oidc_config(provider)
-    flow_cookie = request.cookies.get("cybershadow_oidc_flow", "")
-    try:
-        flow = jwt.decode(flow_cookie, get_settings().jwt_secret, algorithms=[get_settings().jwt_algorithm],
-                          options={"require": ["exp", "purpose", "provider", "state", "nonce", "verifier"]})
-    except jwt.PyJWTError:
-        raise HTTPException(400, "Sign-in expired. Please try again.") from None
-    response = RedirectResponse(url="/", status_code=303)
-    response.delete_cookie("cybershadow_oidc_flow", path="/api/v1/auth/oidc", httponly=True,
-                           secure=get_settings().cookie_secure, samesite="lax")
-    if (flow.get("purpose") != "oidc_login" or flow.get("provider") != provider
-            or not secrets.compare_digest(str(flow.get("state", "")), request.query_params.get("state", ""))):
-        raise HTTPException(400, "Sign-in could not be verified")
-    code = request.query_params.get("code", "")
-    if not code or len(code) > 4096 or request.query_params.get("error"):
-        raise HTTPException(400, "Sign-in was cancelled or denied")
-    redirect_uri = _oidc_redirect_uri(request, provider)
-    import httpx
-    try:
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
-            token_response = await client.post(config["token_endpoint"], data={
-                "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
-                "client_id": config["client_id"], "client_secret": config["client_secret"],
-                "code_verifier": flow["verifier"],
-            }, headers={"Accept": "application/json"})
-            token_response.raise_for_status()
-            token_data = token_response.json()
-            id_token = token_data.get("id_token")
-            if not isinstance(id_token, str) or len(id_token) > 16384:
-                raise ValueError("Missing identity token")
-            header = jwt.get_unverified_header(id_token)
-            if header.get("alg") not in {"RS256", "ES256"} or not isinstance(header.get("kid"), str):
-                raise ValueError("Unsupported identity token")
-            jwks_response = await client.get(config["jwks_uri"], headers={"Accept": "application/json"})
-            jwks_response.raise_for_status()
-            jwks = jwks_response.json().get("keys", [])
-        key_data = next((key for key in jwks if key.get("kid") == header["kid"] and key.get("use", "sig") == "sig"), None)
-        if key_data is None:
-            raise ValueError("Signing key unavailable")
-        claims = jwt.decode(id_token, jwt.PyJWK.from_dict(key_data).key, algorithms=[header["alg"]],
-                            audience=config["client_id"],
-                            options={"require": ["exp", "iat", "iss", "aud", "sub"]})
-        if claims.get("iss") not in config["issuers"]:
-            raise ValueError("Unexpected token issuer")
-        audience = claims.get("aud")
-        if "azp" in claims and claims["azp"] != config["client_id"]:
-            raise ValueError("Unexpected authorized party")
-        if isinstance(audience, list) and len(audience) > 1 and claims.get("azp") != config["client_id"]:
-            raise ValueError("Unexpected authorized party")
-        if not secrets.compare_digest(str(claims.get("nonce", "")), str(flow["nonce"])):
-            raise ValueError("Nonce mismatch")
-        email = claims.get("email")
-        if not isinstance(email, str) or claims.get("email_verified") is not True:
-            raise ValueError("Provider email is not verified")
-        email = email.strip().lower()
-        subject = claims.get("sub")
-        if not email or len(email) > 320 or not isinstance(subject, str) or not subject or len(subject) > 255:
-            raise ValueError("Invalid identity claims")
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, jwt.PyJWTError) as exc:
-        logger.info("External sign-in failed provider=%s reason=%s", provider, type(exc).__name__)
-        raise HTTPException(401, "Could not verify your identity. Please try again.") from None
-
-    identity_provider = provider
-    if provider == "oidc":
-        identity_provider = "oidc:" + hashlib.sha256(config["issuer"].encode("utf-8")).hexdigest()[:24]
-    identity = db.query(UserIdentity).filter_by(provider=identity_provider, subject=subject).one_or_none()
-    user = db.get(User, identity.user_id) if identity else db.query(User).filter(User.email == email).one_or_none()
-    if not user or not is_user_active(user):
-        audit(db, "external", "authentication_sso", provider, outcome="denied", request_id=request.state.request_id)
-        raise HTTPException(403, "Sign-in is not enabled for this account. Contact your company administrator.")
-    if identity is None:
-        db.add(UserIdentity(user_id=user.id, provider=identity_provider, subject=subject))
-        try:
-            db.commit()
-        except IntegrityError:
-            db.rollback()
-            raise HTTPException(409, "This identity is already linked. Contact your administrator.") from None
-    audit(db, user.username, "authentication_sso", provider, request_id=request.state.request_id)
-    set_session_cookie(response, token_for(user))
-    return response
 
 
-@app.post("/api/v1/auth/logout")
-def logout(request: Request, response: Response, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """End the browser session and deny the presented token immediately, even if a copy was exfiltrated."""
-    settings = get_settings()
-    claims = getattr(request.state, "auth_claims", {})
-    revoked = revoke_login_token(db, claims)
-    audit(db, user.username, "authentication_logout", outcome="success" if revoked else "legacy_token", request_id=request.state.request_id)
-    response.delete_cookie(key=settings.session_cookie_name, path="/", secure=settings.cookie_secure, httponly=True, samesite="lax")
-    response.headers["Cache-Control"] = "no-store"
-    return {"signed_out": True, "token_revoked": revoked}
 
 
-@app.post("/api/v1/auth/password")
-def change_password(payload: PasswordChange, request: Request, response: Response, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    settings = get_settings()
-    peer_ip = client_ip(request)
-    account_key, ip_key = f"account|{peer_ip}|password-change|{user.id}", f"ip|{peer_ip}"
-    wait = max(
-        login_throttle.retry_after(account_key, settings.login_max_failures, settings.login_lockout_seconds),
-        login_throttle.retry_after(ip_key, settings.login_ip_max_failures, settings.login_lockout_seconds),
-    )
-    if wait:
-        audit(db, user.username, "password_change", user.username, outcome="throttled", request_id=request.state.request_id)
-        raise HTTPException(429, f"Too many password attempts. Try again in {wait} seconds.", headers={"Retry-After": str(wait)})
-    if not verify_password(payload.current_password, user.password_hash):
-        login_throttle.record_failure(account_key, settings.login_lockout_seconds)
-        login_throttle.record_failure(ip_key, settings.login_lockout_seconds)
-        audit(db, user.username, "password_change", user.username, outcome="denied", request_id=request.state.request_id)
-        raise HTTPException(403, "Current password is incorrect")
-    login_throttle.clear(account_key)
-    login_throttle.clear(ip_key)
-    if payload.new_password == payload.current_password:
-        raise HTTPException(422, "Choose a password different from the current one")
-    user.password_hash = hash_password(payload.new_password)
-    user.session_version += 1
-    revoke_all_mcp_tokens(db, user)
-    db.commit()
-    # Replace this browser's cookie with a fresh session while invalidating every other login token.
-    set_session_cookie(response, token_for(user))
-    audit(db, user.username, "password_change", user.username, request_id=request.state.request_id)
-    return {"password_changed": True}
 
 
-@app.get("/api/v1/auth/me")
-def me(user: User = Depends(current_user)):
-    return {
-        "id": user.id,
-        "username": user.username,
-        "role": user.role,
-        "temporary_role": user.temporary_role,
-        "expires_at": _utc_iso(user.expires_at),
-    }
 
 
-class McpTokenIn(BaseModel):
-    label: str = Field(default="", max_length=80)
 
 
-@app.post("/api/v1/auth/mcp-token")
-def issue_mcp_token(request: Request, payload: McpTokenIn | None = None, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Mint a short-lived, read-only, revocable token for the MCP server. Needs an ordinary login token, so an MCP token cannot mint another."""
-    if user.temporary_role is not None:
-        raise HTTPException(403, "Temporary accounts cannot issue MCP tokens")
-    token, token_id = issue_mcp_token_service(user, db, label=payload.label.strip() if payload else "")
-    audit(db, user.username, "mcp_token_issued", token_id, request_id=request.state.request_id)
-    return {"access_token": token, "token_type": "bearer", "scope": MCP_SCOPE, "expires_in_minutes": get_settings().mcp_token_minutes, "token_id": token_id}
 
 
-def _utc_iso(value: datetime | None) -> str | None:
-    """Naive UTC columns get an explicit UTC marker so browsers do not read them as local time."""
-    return value.replace(tzinfo=timezone.utc).isoformat() if value else None
 
 
-@app.get("/api/v1/auth/mcp-tokens")
-def list_issued_mcp_tokens(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """List this user's MCP tokens, including revoked and expired ones. The token strings themselves are never returned again."""
-    return {"tokens": [{"id": row.id, "label": row.label, "created_at": _utc_iso(row.created_at), "expires_at": _utc_iso(row.expires_at), "revoked_at": _utc_iso(row.revoked_at), "active": token_is_active(row)} for row in list_mcp_tokens(db, user)]}
 
 
-@app.delete("/api/v1/auth/mcp-tokens/{token_id}")
-def revoke_issued_mcp_token(token_id: str, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    """Revoke one MCP token before its expiry."""
-    if not revoke_mcp_token(db, user, token_id):
-        raise HTTPException(404, "MCP token not found or already revoked")
-    audit(db, user.username, "mcp_token_revoked", token_id, request_id=request.state.request_id)
-    return {"revoked": token_id}
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 @app.get("/api/v1/system/status")
@@ -1321,7 +1030,20 @@ def overview(db: Session = Depends(get_db), _: User = Depends(require_role("admi
     except EmbeddingProviderError as exc: embedding_health = {"available": False, "detail": str(exc)}
     try: llm_health = get_llm_provider(settings).availability()
     except LLMProviderError as exc: llm_health = {"available": False, "detail": str(exc)}
-    return {"mode": settings.mode, "cloud_ai_enabled": settings.cloud_ai_enabled, "storage_encryption_enabled": settings.storage_encryption_enabled, "sqlite_encryption_enabled": settings.sqlite_encryption_enabled, "embedding_provider": settings.embedding_provider, "embedding_model": settings.embedding_model, "embedding_health": embedding_health, "llm_provider": settings.llm_provider, "llm_model": settings.llm_model, "llm_health": llm_health, "documents": db.query(Document).count(), "chunks": db.query(Chunk).count(), "users": db.query(User).count(), "vector_store": "SQLite serialized vectors", "external_endpoints": [] if settings.mode.value == "LOCAL" else [settings.ollama_url]}
+    return {"mode": settings.mode, "cloud_ai_enabled": settings.cloud_ai_enabled,
+            "storage_encryption_enabled": settings.storage_encryption_enabled,
+            "sqlite_encryption_enabled": settings.sqlite_encryption_enabled,
+            "company_setup": company_setup_progress(
+                db,
+                storage_encryption_enabled=settings.storage_encryption_enabled,
+                sqlite_encryption_enabled=settings.sqlite_encryption_enabled,
+            ) if settings.effective_workspace_type == WorkspaceType.COMPANY else None,
+            "embedding_provider": settings.embedding_provider, "embedding_model": settings.embedding_model,
+            "embedding_health": embedding_health, "llm_provider": settings.llm_provider,
+            "llm_model": settings.llm_model, "llm_health": llm_health,
+            "documents": db.query(Document).count(), "chunks": db.query(Chunk).count(),
+            "users": db.query(User).count(), "vector_store": "SQLite serialized vectors",
+            "external_endpoints": [] if settings.mode.value == "LOCAL" else [settings.ollama_url]}
 
 
 def _contains_like(value: str) -> str:
@@ -1344,6 +1066,12 @@ def audit_events(actor: str | None = None, action: str | None = None, outcome: s
 
 @app.post("/api/v1/admin/users")
 def create_user(payload: CreateUser, request: Request, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
+    if (
+        get_settings().effective_workspace_type == WorkspaceType.COMPANY
+        and payload.role == "employee"
+        and payload.temporary_role is None
+    ):
+        raise HTTPException(403, "Standard employee accounts must be created from an invitation")
     if db.query(User).filter_by(username=payload.username).first(): raise HTTPException(409, "Username exists")
     if payload.temporary_role is not None:
         if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
@@ -1368,6 +1096,9 @@ def create_user(payload: CreateUser, request: Request, db: Session = Depends(get
         expires_at=payload.expires_at,
     )
     db.add(user)
+    db.flush()
+    for group in groups:
+        initialize_group_read_state(db, user.id, group.id)
     db.commit()
     account_target = payload.username
     if payload.temporary_role:
@@ -1387,8 +1118,8 @@ def create_user(payload: CreateUser, request: Request, db: Session = Depends(get
     }
 
 
-# Desktop packaging serves the built React client from the same loopback origin as the API.
-# Keep this optional and last so the existing Caddy, API and Vite routes retain priority.
+# Personal desktop mode serves its bundled React client from loopback. Company servers expose API routes only.
+# Keep this optional and last so API routes retain priority over the packaged app UI.
 _frontend_dist = os.environ.get("CYBERSHADOW_FRONTEND_DIST", "")
-if _frontend_dist and os.path.isfile(os.path.join(_frontend_dist, "index.html")):
-    app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="desktop_frontend")
+if get_settings().mode.value == "LOCAL" and _frontend_dist and os.path.isfile(os.path.join(_frontend_dist, "index.html")):
+    app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="personal_desktop_frontend")

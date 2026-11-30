@@ -5,10 +5,10 @@
   "author": "CyberShadow",
   "version": "0.2.0",
   "scripts": {
-    "dev": "vite",
     "build": "tsc -b && vite build",
     "audit": "node scripts/audit.mjs",
     "audit:test": "node --test scripts/audit-report.test.mjs",
+    "desktop:test": "node --test desktop/*.test.cjs",
     "desktop:dev": "electron .",
     "desktop:install-runtime": "node node_modules/electron/install.js",
     "desktop:package": "npm run desktop:install-runtime && npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/build_desktop.ps1"

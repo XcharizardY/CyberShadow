@@ -1,10 +1,7 @@
-"""Regression tests: the network-reachable profile can never run on a guessable JWT secret or in LOCAL mode.
+"""Regression tests for runtime secret validation and token bounds.
 
-Covers the audit finding about the company-network profile starting from .env.example in LOCAL mode, and the related
-token-lifetime and algorithm bounds. Nothing here starts the application; it exercises Settings.validate_for_runtime()
-and reads the shipped deployment files.
+Nothing here starts the application; it exercises Settings.validate_for_runtime() and reads the shipped environment example.
 """
-import re
 from pathlib import Path
 
 import pytest
@@ -50,7 +47,7 @@ def test_strong_jwt_secret_is_accepted_in_every_mode(mode):
     Settings(mode=mode, jwt_secret=STRONG_SECRET, **BASE).validate_for_runtime()
 
 
-def test_copying_env_example_unchanged_cannot_start_a_company_deployment():
+def test_example_credentials_are_rejected_outside_local_mode():
     secret = _env_example_value("CYBERSHADOW_JWT_SECRET")
     password = _env_example_value("CYBERSHADOW_BOOTSTRAP_ADMIN_PASSWORD")
     with pytest.raises(ConfigurationError, match="JWT_SECRET"):
@@ -58,15 +55,6 @@ def test_copying_env_example_unchanged_cannot_start_a_company_deployment():
     placeholder_admin = {**BASE, "bootstrap_admin_username": "admin", "bootstrap_admin_password": password}
     with pytest.raises(ConfigurationError, match="BOOTSTRAP_ADMIN_PASSWORD"):
         Settings(mode="ON_PREMISES", jwt_secret=STRONG_SECRET, **placeholder_admin).validate_for_runtime()
-
-
-def test_company_api_service_forces_a_company_mode_in_compose():
-    compose = (REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
-    block = re.search(r"^  company_api:\n(.*?)(?=^\S)", compose, re.DOTALL | re.MULTILINE)
-    assert block is not None, "company_api service not found in docker-compose.yml"
-    assert re.search(r"^\s+CYBERSHADOW_MODE: \$\{CYBERSHADOW_COMPANY_MODE:-(ON_PREMISES|CLOUD)\}\s*$", block.group(1), re.MULTILINE)
-    assert re.search(r"^\s+CYBERSHADOW_WORKSPACE_TYPE: COMPANY\s*$", block.group(1), re.MULTILINE)
-    assert re.search(r'^\s+CYBERSHADOW_WEB_TOOL_ENABLED: "1"\s*$', block.group(1), re.MULTILINE)
 
 
 @pytest.mark.parametrize("algorithm", ["none", "NONE", "RS256", "ES256", "HS1", ""])

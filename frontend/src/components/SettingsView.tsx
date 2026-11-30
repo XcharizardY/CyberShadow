@@ -5,14 +5,15 @@ import { Icon, type IconName } from '../icons';
 import { McpTokens } from './McpTokens';
 import { PasswordSettings } from './PasswordSettings';
 
-type Props = { ai: any; status: any; reload: () => Promise<void> };
-type Section = 'account' | 'ai' | 'tokens' | 'deployment';
+type Props = { ai: any; status: any; reload: () => Promise<void>; isAdmin: boolean; notificationsEnabled: boolean; onNotificationsChange: (enabled: boolean) => Promise<void> };
+type Section = 'account' | 'ai' | 'tokens' | 'deployment' | 'notifications';
 
 const SECTIONS: { id: Section; label: string; detail: string; icon: IconName }[] = [
   { id: 'account', label: 'Account', detail: 'Password and sign-ins', icon: 'Lock' },
   { id: 'ai', label: 'AI provider', detail: 'Personal provider keys', icon: 'Cpu' },
   { id: 'tokens', label: 'MCP tokens', detail: 'Connected clients', icon: 'Key' },
   { id: 'deployment', label: 'Deployment', detail: 'Runtime and privacy', icon: 'Shield' },
+  { id: 'notifications', label: 'Notifications', detail: 'Company chat alerts', icon: 'Chat' },
 ];
 
 function PanelLoading() {
@@ -62,7 +63,7 @@ function DisabledAi() {
   );
 }
 
-function Deployment({ status }: { status: any }) {
+function Deployment({ status, isAdmin }: { status: any; isAdmin: boolean }) {
   if (!status)
     return (
       <section className="panel">
@@ -93,7 +94,7 @@ function Deployment({ status }: { status: any }) {
         </span>
         <div>
           <h2>Deployment</h2>
-          <p className="muted">Read-only details about where answers are generated and what this deployment can reach.</p>
+          <p className="muted">Details about where answers are generated and what this deployment can reach.</p>
         </div>
       </header>
       <dl className="deployment-grid">
@@ -108,6 +109,13 @@ function Deployment({ status }: { status: any }) {
         <p className="alert alert-warn" role="status">
           {healthError}
         </p>
+      )}
+      {isAdmin && status.desktop_company_setup_available && (
+        <div className="settings-ai-change">
+          <h3>Share a Company workspace</h3>
+          <p className="muted">A Company workspace is hosted on one secure server so employees can use the same files and accounts from different computers. In the app menu, choose <b>Workspace → Connect to a Company server…</b> and enter the HTTPS address from your administrator.</p>
+          <p className="muted small">This Personal workspace stays on this computer. Ask your Company administrator for the HTTPS server address and an employee account.</p>
+        </div>
       )}
     </section>
   );
@@ -269,8 +277,11 @@ function AiSettings({ ai, reload }: { ai: any; reload: () => Promise<void> }) {
   );
 }
 
-export function SettingsView({ ai, status, reload }: Props) {
+export function SettingsView({ ai, status, reload, isAdmin, notificationsEnabled, onNotificationsChange }: Props) {
   const [section, setSection] = useState<Section>('account');
+  const [notificationBusy, setNotificationBusy] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const visibleSections = SECTIONS.filter((item) => item.id !== 'notifications' || status?.workspace_type === 'COMPANY');
 
   return (
     <div className="page settings-page">
@@ -283,7 +294,7 @@ export function SettingsView({ ai, status, reload }: Props) {
 
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
-          {SECTIONS.map((s) => (
+          {visibleSections.map((s) => (
             <button
               key={s.id}
               className={'settings-nav-item' + (section === s.id ? ' is-active' : '')}
@@ -299,11 +310,37 @@ export function SettingsView({ ai, status, reload }: Props) {
           ))}
         </nav>
 
-        <div className="settings-body" role="region" aria-label={`${SECTIONS.find((item) => item.id === section)?.label ?? 'Settings'} settings`}>
+        <div className="settings-body" role="region" aria-label={`${visibleSections.find((item) => item.id === section)?.label ?? 'Settings'} settings`}>
           {section === 'account' && <PasswordSettings />}
           {section === 'ai' && (ai ? ai.enabled ? <AiSettings ai={ai} reload={reload} /> : <DisabledAi /> : <PanelLoading />)}
           {section === 'tokens' && <McpTokens />}
-          {section === 'deployment' && <Deployment status={status} />}
+          {section === 'deployment' && <Deployment status={status} isAdmin={isAdmin} />}
+          {section === 'notifications' && status?.workspace_type === 'COMPANY' && (
+            <section className="panel">
+              <header className="panel-head">
+                <span className="panel-icon"><Icon name="Chat" size={18} /></span>
+                <div><h2>Company chat notifications</h2><p className="muted">Show a Windows alert when a new chat message arrives while CyberShadow is minimized or unfocused.</p></div>
+              </header>
+              <label className="settings-notification-toggle">
+                <input
+                  type="checkbox"
+                  checked={notificationsEnabled}
+                  disabled={notificationBusy}
+                  onChange={async (event) => {
+                    const enabled = event.target.checked;
+                    setNotificationBusy(true);
+                    setNotificationError('');
+                    try { await onNotificationsChange(enabled); }
+                    catch (error: any) { setNotificationError(error?.message || 'Could not update notifications.'); }
+                    finally { setNotificationBusy(false); }
+                  }}
+                />
+                <span>Enable desktop notifications</span>
+              </label>
+              <p className="muted small">Alerts show the room and sender only. Message text is never shown. This setting applies to this computer and starts off.</p>
+              {notificationError && <p className="alert alert-error" role="alert">{notificationError}</p>}
+            </section>
+          )}
         </div>
       </div>
     </div>

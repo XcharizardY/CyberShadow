@@ -4,7 +4,7 @@ This guide describes the responsibilities and boundaries in the application. Sou
 
 ## Backend
 
-`backend/app/` is the FastAPI application. `main.py` composes routes, middleware, startup work, and the desktop static UI; the `*_api.py` modules adapt HTTP requests to services; `admin.py` owns company account and group administration; `chat.py` owns shared conversations; `security.py` enforces sign-in and access checks; `config.py` validates deployment settings; `db.py`, `models.py`, and `migrations.py` own persistence; `ingestion.py`, `indexing.py`, `rag.py`, and `evidence.py` implement document ingestion and cited answers.
+`backend/app/` is the FastAPI application. `main.py` composes routers, middleware, startup work, and the desktop static UI. `auth_api.py` owns sign-in, account setup, password changes, OIDC, and MCP-token HTTP routes; the other `*_api.py` modules adapt their domains to services. `admin.py` owns company account and group administration; `chat.py` owns shared conversations; `security.py` enforces sign-in and access checks; `config.py` validates deployment settings; `db.py`, `models.py`, and `migrations.py` own persistence; `ingestion.py`, `indexing.py`, `rag.py`, and `evidence.py` implement document ingestion and cited answers.
 
 `backend/app/services/` holds interface-independent business rules. The modules cover accounts and login throttling, audit and caller identity, authorization and retrieval, document-change approvals, AI keys, agents and their tools, web reading, user files, provider status, and the security/firewall domains. HTTP routes and the MCP server call these services rather than reimplementing their policy.
 

@@ -13,6 +13,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onOpenMore: () => void;
+  chatUnreadCount: number;
 };
 
 const LABELS: Record<Tab, string> = {
@@ -37,7 +38,7 @@ const TAB_ICONS: Record<Tab, IconName> = {
   Admin: 'Admin',
 };
 
-export function Sidebar({ tab, navItems, onNav, user, onSignOut, open, onClose, onOpenMore }: Props) {
+export function Sidebar({ tab, navItems, onNav, user, onSignOut, open, onClose, onOpenMore, chatUnreadCount }: Props) {
   const groups: { label: string; items: Tab[] }[] = [
     { label: 'Workspace', items: ['Ask', 'Documents', 'Chat', 'Security', 'Firewall'] },
     { label: 'Tools', items: ['Assistant'] },
@@ -94,6 +95,7 @@ export function Sidebar({ tab, navItems, onNav, user, onSignOut, open, onClose, 
     >
       <Icon name={TAB_ICONS[item]} size={18} solid={tab === item} />
       <span className="nav-label">{LABELS[item]}</span>
+      {item === 'Chat' && chatUnreadCount > 0 && <span className="unread-badge" aria-label={`Chat, ${chatUnreadCount} unread messages`}>{chatUnreadCount > 99 ? '99+' : chatUnreadCount}</span>}
       {item === 'Ask' && <kbd aria-hidden="true">/</kbd>}
     </button>
   );
@@ -160,6 +162,7 @@ export function Sidebar({ tab, navItems, onNav, user, onSignOut, open, onClose, 
           >
             <Icon name={TAB_ICONS[item]} size={18} solid={tab === item} />
             <span>{LABELS[item]}</span>
+            {item === 'Chat' && chatUnreadCount > 0 && <span className="unread-badge" aria-label={`${chatUnreadCount} unread messages`}>{chatUnreadCount > 99 ? '99+' : chatUnreadCount}</span>}
           </button>
         ))}
         <button

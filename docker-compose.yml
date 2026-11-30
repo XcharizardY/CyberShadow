@@ -12,76 +12,9 @@ services:
       # The database lives on a Docker volume, where write-ahead logging is safe.
       CYBERSHADOW_SQLITE_WAL_ENABLED: "1"
     extra_hosts: ["host.docker.internal:host-gateway"]
-    # Keep the API off the LAN. Company devices enter through the TLS proxy below.
+    # The API is only exposed to localhost for backend development and diagnostics.
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["cybershadow-data:/app/data"]
     restart: unless-stopped
-  web:
-    # Development server only; build the static frontend behind a TLS reverse proxy for production (roadmap Phase 17).
-    image: node:22-alpine
-    working_dir: /app
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
-    ports: ["127.0.0.1:5173:5173"]
-    volumes: ["./frontend:/app"]
-    environment: ["VITE_API_URL=http://localhost:8000"]
-  company_tls:
-    # Enable with: docker compose --profile company-network up --build -d
-    profiles: ["company-network"]
-    build:
-      context: .
-      dockerfile: deploy/company/Dockerfile
-    environment:
-      CYBERSHADOW_HOSTNAME: ${CYBERSHADOW_HOSTNAME:-cybershadow.company.internal}
-    networks:
-      company_backend:
-        ipv4_address: 172.31.240.2
-    ports: ["443:443", "443:443/udp"]
-    volumes:
-      - cybershadow-caddy-data:/data
-      - cybershadow-caddy-config:/config
-      - cybershadow-api-ca:/run/cybershadow-ca:ro
-    depends_on:
-      company_api:
-        condition: service_healthy
-    restart: unless-stopped
-  company_api:
-    profiles: ["company-network"]
-    build: .
-    env_file: .env
-    environment:
-      CYBERSHADOW_DATABASE_URL: ${CYBERSHADOW_DOCKER_DATABASE_URL:-sqlite:///./data/cybershadow.db}
-      CYBERSHADOW_OLLAMA_URL: http://host.docker.internal:11434
-      CYBERSHADOW_ALLOWED_MODEL_HOSTS: host.docker.internal
-      # This profile is reachable from the company network, so it must never run in LOCAL mode: LOCAL only warns about
-      # default secrets and drops the Secure cookie flag. The startup checks then refuse weak secrets and unencrypted
-      # SQLite. Override with CYBERSHADOW_COMPANY_MODE=CLOUD only if that is what you deploy.
-      CYBERSHADOW_MODE: ${CYBERSHADOW_COMPANY_MODE:-ON_PREMISES}
-      CYBERSHADOW_WORKSPACE_TYPE: COMPANY
-      CYBERSHADOW_WEB_TOOL_ENABLED: "1"
-      CYBERSHADOW_SQLITE_WAL_ENABLED: "1"
-      CYBERSHADOW_HEALTHCHECK_TLS: "1"
-      # Trust forwarded client addresses only from the fixed Caddy peer on the private network.
-      CYBERSHADOW_TRUSTED_PROXIES: 172.31.240.2/32
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    command: ["python", "/app/scripts/company_tls/api_entrypoint.py"]
-    expose: ["8443"]
-    volumes:
-      - cybershadow-data:/app/data
-      - cybershadow-api-tls:/run/cybershadow-tls
-      - cybershadow-api-ca:/run/cybershadow-ca
-    networks:
-      company_backend:
-        ipv4_address: 172.31.240.3
-    restart: unless-stopped
-networks:
-  company_backend:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.31.240.0/24
 volumes:
   cybershadow-data:
-  cybershadow-caddy-data:
-  cybershadow-caddy-config:
-  cybershadow-api-tls:
-  cybershadow-api-ca:

@@ -1,6 +1,6 @@
 # Company library security setup
 
-The shared-folder library is an initial local deployment slice. Folder access is checked by the application before documents are listed, opened, searched, or supplied to the AI. Group membership is evaluated on each request. A LAN connection by itself does not grant access.
+The shared-folder library is available in the Company workspace. In a Company deployment, the central server stores the shared folders, documents, accounts, and chat. Folder access is checked by the application before documents are listed, opened, searched, or supplied to the AI. Group membership is evaluated on each request. Signing in does not grant access to every folder.
 
 ## Enable encrypted content storage
 
@@ -14,11 +14,9 @@ For a fresh database, enable both settings before the first startup. For an exis
 
 Use operating-system full-volume encryption as defense in depth and to protect temporary plaintext copies during an existing-database conversion. Restrict access to the volume and the key recovery copy.
 
-## Network and deployment requirements
+## Desktop data boundary
 
-For company-network access, set `CYBERSHADOW_MODE=ON_PREMISES`, choose a hostname in `CYBERSHADOW_HOSTNAME`, point company DNS at the host, and start the `company-network` Compose profile. It serves the built UI through Caddy over HTTPS using an internal CA. Caddy connects to a private API service over TLS and verifies its separate internal CA and hostname; it receives only the public CA certificate from a read-only volume, and the API exposes no host port. Caddy and the company API use a private fixed-address Docker network, and the API trusts forwarded client addresses only from the Caddy address. The development API and UI ports remain bound to localhost. Keep the host operating system and its administrators inside the trusted boundary; authorized content is decrypted in application memory.
-
-After the proxy starts, copy Caddy's local root certificate from `/data/caddy/pki/authorities/local/root.crt` in the `company_tls` container and have IT install it as a trusted root on every company device. The browser URL is `https://<CYBERSHADOW_HOSTNAME>`. Do not email the root certificate as a substitute for verifying its fingerprint through a trusted channel. The Compose development UI stays local to the server.
+The Personal workspace runs inside the Windows desktop app and keeps its database under the current Windows user's `%APPDATA%\CyberShadow` directory. A Company desktop app connects over HTTPS to a central Company server. That server stores and processes Company accounts, folders, files, and chat for authorized employees. Protect the server host, restrict administrator access, preserve the encryption keys separately from backups, and keep verified backups. Authorized content is decrypted in application memory while the app is running.
 
 With SQLCipher enabled, the SQLite pages and database backups are encrypted at rest. Use BitLocker on Windows as defense in depth and to protect any temporary plaintext copy during conversion. BitLocker protects offline data on the encrypted volume, but does not protect against a compromised running host.
 
@@ -33,6 +31,6 @@ Key rotation is not implemented. Preserve the current key through backups and re
 - System administrators can still read all documents through the existing admin bypass. This remains a release decision to revisit for sensitive deployments.
 - Cross-user isolation is regression-tested at the HTTP boundary: two users with separate folders and Viewer grants see only their own folder, document list, opened document, and search results, while an admin control search sees both indexed files (`backend/tests/test_admin_api.py::test_two_users_only_see_the_folder_files_they_can_access`).
 
-This setup provides TLS on both the LAN entry point and the Caddy-to-API hop, plus SQLCipher whole-database encryption when configured. A dedicated break-glass admin flow is not implemented. Confirm both encryption settings, test a backup restore using both matching keys, and restrict access to the host before storing real company files.
+Personal SQLCipher data also benefits from Windows account and device protections. Company deployments must protect the central server and recovery keys. Confirm full-volume encryption and test a backup restore before storing sensitive company files. A dedicated break-glass admin flow is not implemented.
 
 Company chat uses these same groups as private rooms and requires both encryption settings. Messages are encrypted with the content key and stored inside the SQLCipher database. A file link is accepted only when its sender can currently read the document, and it is rechecked for every reader so revoked access removes the link from chat history.

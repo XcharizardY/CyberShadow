@@ -1931,6 +1931,43 @@ code {
   font-size: 12.5px;
 }
 
+.chat-edited-label {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.chat-message-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-message-actions .btn {
+  min-height: 26px;
+}
+
+.chat-message-edit {
+  width: min(100%, 480px);
+}
+
+.chat-message-edit textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 11px;
+  resize: vertical;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.chat-deleted-message {
+  color: var(--muted) !important;
+  background: var(--surface-2) !important;
+  border-color: var(--border) !important;
+  font-style: italic;
+}
+
 .chat-message p {
   font-size: 14px;
   line-height: 1.6;

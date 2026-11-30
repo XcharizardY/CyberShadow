@@ -1,0 +1,7 @@
+// Narrow bridge for chat notification polling and notification click navigation.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('cybershadowDesktop', {
+  setChatNotificationsEnabled: (enabled) => ipcRenderer.invoke('chat-notifications:set-enabled', enabled),
+  focusChatRoom: (roomKey) => ipcRenderer.invoke('chat-notifications:focus-room', roomKey),
+});

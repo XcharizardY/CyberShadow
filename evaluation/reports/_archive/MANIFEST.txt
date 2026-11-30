@@ -1,0 +1,34 @@
+company_v3_20261010_2123.json	not referenced and not a latest output
+company_v3_20261010_2134.json	not referenced and not a latest output
+company_v3_20261011_0452.json	not referenced and not a latest output
+company_v3_20261014_2149.json	identical to kept company_v3_ollama_hybrid_latest.json
+company_v3_context1_all.json	not referenced and not a latest output
+company_v3_context2_all.json	not referenced and not a latest output
+company_v3_context3_all.json	not referenced and not a latest output
+company_v3_limit1.json	not referenced and not a latest output
+company_v3_limit3.json	not referenced and not a latest output
+company_v3_ollama_hybrid_before_visible_fix.json	not referenced and not a latest output
+company_v3_previous.json	not referenced and not a latest output
+company_v3_sanitizer_only.json	not referenced and not a latest output
+company_v3_with_wording.json	not referenced and not a latest output
+company_v4_20261012_2310.json	not referenced and not a latest output
+company_v4_20261014_2134.json	not referenced and not a latest output
+company_v4_20261015_1607.json	not referenced and not a latest output
+company_v4_20261015_1657.json	not referenced and not a latest output
+company_v4_20261017_0134.json	not referenced and not a latest output
+company_v4_20261020_1511.json	identical to kept company_v4_ollama_hybrid_nosanitizer_latest.json
+company_v4_nosanitizer_previous.json	not referenced and not a latest output
+company_v4_previous.json	not referenced and not a latest output
+company_v4_run1.json	not referenced and not a latest output
+company_v4_run2.json	not referenced and not a latest output
+company_v4_with_support_check.json	not referenced and not a latest output
+company_v5_20261027_heldout_threshold_boundaries.json	not referenced and not a latest output
+company_v5_ollama_hybrid_pre_scope_guard_baseline.json	identical to kept company_v5_ollama_hybrid_latest.json
+company_v5_ollama_hybrid_scope_guard_v1_heldout.json	not referenced and not a latest output
+company_v5_ollama_hybrid_scope_guard_v2_heldout.json	not referenced and not a latest output
+company_v6_20261101_2009.json	identical to kept company_v6_ollama_hybrid_llama3.2-3b_seed42_2026-11-01.json
+company_v6_20261101_2020.json	identical to kept company_v6_ollama_hybrid_qwen2.5-3b_seed42_2026-11-01.json
+company_v6_20261102_0409.json	identical to kept company_v6_previous.json
+company_v7_20261102_1514.json	identical to kept company_v7_ollama_hybrid_llama3.2-3b_seed42_2026-11-02.json
+company_v7_ollama_hybrid_heldout_nosanitizer_llama3.2-3b_unseeded_2026-11-02.json	not referenced and not a latest output
+security_v1_calibration_fixture_model_2026-11-22.json	identical to kept security_v1_calibration_fixture_model_latest.json

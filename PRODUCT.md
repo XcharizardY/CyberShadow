@@ -4,32 +4,32 @@
 
 ## Platform
 
-web
+Windows desktop app
 
 ## Users
 
-Personal users need offline answers from local files. Company employees need shared files, chat and an internet-enabled assistant on their LAN. Administrators manage users, folders, document lifecycle, security connectors and firewall telemetry. Both audiences are first-class: the knowledge workspace should stay calm and answer-first, while administrative and security screens should stay dense, precise and scan-friendly.
+Personal users need offline answers from local files. Company owners need employee accounts, shared files, and chat that their team can use from other computers. Administrators manage users, folders, document lifecycle, security connectors, and firewall telemetry.
 
 ## Product Purpose
 
-CyberShadow offers two installation-level workspace types. A Personal workspace runs offline and lets its user work with local files. A Company workspace serves accounts on a company LAN with shared files and chat, plus an agent that can search and read the public web. Retrieval is filtered by role and folder permissions before answer construction, answers carry chunk-derived citations, and security-relevant activity is recorded.
+CyberShadow is a Windows desktop app with Personal and Company workspaces. A Personal workspace runs on one computer and can work offline. A Company workspace connects to a central HTTPS server so authorized employees can share accounts, files, and chat across computers. Retrieval is filtered by role and folder permissions before answer construction, answers carry chunk-derived citations, and security-relevant activity is recorded.
 
 ## Positioning
 
-Personal workspaces keep AI access to local files and do not use internet tools. Company workspaces keep the application and local model on the LAN by default. When web access is enabled, the agent sends the current user message (up to 500 characters) to the configured search service and reads public pages through bounded server-side requests. Company network egress is governed by the host or network firewall. A shared permission boundary serves browser, HTTP API and MCP clients.
+Personal workspaces keep AI access to local files and do not use internet tools. In a Company workspace, the server stores and processes shared data and runs the configured AI service. When public web tools are enabled, the agent sends the current user message (up to 500 characters) to the configured search service and reads public pages through bounded requests from the server. A shared permission boundary protects the desktop UI, API, and MCP clients.
 
 ## Operating Context
 
-Used on a desktop browser at work, and on a phone or narrow window for quick checks. The application runs on the operator's own machine or internal network, usually with local models and no external CDN, so fonts, icons and scripts must remain self-contained. Administrators import documents and security data, review connector and indexing health, and inspect global firewall telemetry. The interface is operated repeatedly rather than visited once: scanability, predictable navigation, keyboard access and readable data tables matter more than spectacle.
+Used as a Windows desktop app. Personal data stays on the current computer; Company data stays on the configured server. The app uses local UI assets and does not require a third-party CDN. Administrators import documents and security data, review connector and indexing health, and inspect global firewall telemetry. The interface is operated repeatedly: scanability, predictable navigation, keyboard access and readable data tables matter more than spectacle.
 
 ## Capabilities and Constraints
 
 - Tabs: Ask, Chat, Assistant, Documents, Security, Firewall (administrators), Settings, Admin.
-- Workspace type is chosen once per installation as Personal or Company. New configurations select Personal. Legacy configurations infer Personal from LOCAL mode and Company from ON_PREMISES/CLOUD until the workspace type is set explicitly. It is distinct from runtime deployment mode and user roles.
-- Authentication uses an HttpOnly session cookie; the UI and API must share a site.
+- Workspace type is selected as Personal or Company. A Company desktop app connects to a central Company server; workspace type is distinct from runtime deployment mode and user roles.
+- Authentication uses an HttpOnly session cookie on the selected local or HTTPS origin.
 - Retrieval and every read are authorized server-side before data reaches the interface; the client never decides access.
 - Security and firewall imports are administrator-only; firewall telemetry is global and administrator-only in this slice.
-- Light and dark themes are both required and persisted per browser.
+- Light and dark themes are both required and persisted for the local user.
 - No third-party scripts, hosted font stylesheets or CDN dependencies; system font stacks and local assets only.
 - The interface must remain usable offline and respect reduced-motion preferences.
 - Uploads, table pages and query results are bounded by the server; the interface must present those limits honestly.

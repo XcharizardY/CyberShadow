@@ -1,4 +1,4 @@
-# Build the React client, freeze the API service, and create an unpacked Windows desktop app.
+# Build the React client, freeze the API service, and create a shareable Windows desktop app ZIP.
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $frontend = Join-Path $workspace 'frontend'
@@ -54,4 +54,29 @@ try {
   Remove-Item Env:\CYBERSHADOW_DESKTOP_PAYLOAD_DIR -ErrorAction SilentlyContinue
 }
 
-Write-Output "Windows app created under $(Join-Path $workspace 'dist\desktop'). Run scripts\install_desktop.ps1 to add it to this account."
+Write-Output "Unpacked Windows app folder created under $(Join-Path $workspace 'dist\desktop')."
+$appBundle = Join-Path $workspace 'dist\desktop\CyberShadow-win32-x64'
+$archive = Join-Path $workspace 'dist\desktop\CyberShadow-0.2.0-windows-x64.zip'
+$startHere = @'
+CyberShadow 0.2.0 for Windows x64
+
+1. Extract this ZIP into a folder you control.
+2. Open CyberShadow.exe in the extracted folder.
+3. Choose a Personal workspace to work with data on this computer, or enter the HTTPS Company server address given to you by your administrator.
+
+Personal workspaces stay on this computer and can work offline. Company workspaces are shared with other people through the Company server and need an internet connection.
+
+The Company server provides the app API. The CyberShadow interface is included in this desktop app.
+
+This app package is not code-signed. If Windows or your organization blocks it, ask your administrator to verify and install the approved package. Do not bypass a warning you do not understand.
+'@
+Set-Content -LiteralPath (Join-Path $appBundle 'START-HERE.txt') -Value $startHere -Encoding utf8
+$resolvedBundle = [IO.Path]::GetFullPath($appBundle)
+$resolvedArchive = [IO.Path]::GetFullPath($archive)
+$desktopDist = [IO.Path]::GetFullPath((Join-Path $workspace 'dist\desktop')).TrimEnd('\') + '\'
+if (-not $resolvedBundle.StartsWith($desktopDist, [StringComparison]::OrdinalIgnoreCase) -or
+    -not $resolvedArchive.StartsWith($desktopDist, [StringComparison]::OrdinalIgnoreCase)) {
+  throw 'Refusing to archive a desktop package outside the generated dist folder.'
+}
+Compress-Archive -Path (Join-Path $appBundle '*') -DestinationPath $archive -CompressionLevel Optimal -Force
+Write-Output "Shareable Windows ZIP created at $archive"

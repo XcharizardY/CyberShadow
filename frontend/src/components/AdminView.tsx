@@ -55,7 +55,7 @@ function Value({ v }: { v: any }) {
   return <p className="stat-text mono">{String(v)}</p>;
 }
 
-export function AdminView({ currentUsername, workspaceType }: { currentUsername: string; workspaceType: string }) {
+export function AdminView({ currentUsername, workspaceType, onOpenDocuments }: { currentUsername: string; workspaceType: string; onOpenDocuments: () => void }) {
   const [view, setView] = useState<'overview' | 'audit' | 'library'>('overview');
   const [data, setData] = useState<Record<string, any>>();
   const [events, setEvents] = useState<any[]>([]);
@@ -80,6 +80,9 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   const [resetPasswordConfirmation, setResetPasswordConfirmation] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
   const [groups, setGroups] = useState<any[]>([]);
+  const [invitations, setInvitations] = useState<any[]>([]);
+  const [createdInvitation, setCreatedInvitation] = useState<{ username: string; code: string; expires_at: string } | null>(null);
+  const [invitationCopied, setInvitationCopied] = useState(false);
   const [groupNameDrafts, setGroupNameDrafts] = useState<Record<number, string>>({});
   const [selectedFolder, setSelectedFolder] = useState('');
   const [folderName, setFolderName] = useState('');
@@ -88,7 +91,7 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   const [newUsername, setNewUsername] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newAccountType, setNewAccountType] = useState<'standard' | 'temporary'>('standard');
+  const [newAccountType, setNewAccountType] = useState<'standard' | 'elevated' | 'temporary'>('standard');
   const [newAccountRole, setNewAccountRole] = useState('employee');
   const [newTemporaryRole, setNewTemporaryRole] = useState('viewer');
   const [newExpiresAt, setNewExpiresAt] = useState('');
@@ -114,6 +117,12 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
       .catch(() => setOv('error'));
   };
 
+  const openLibrary = (sectionId?: string) => {
+    setView('library');
+    loadLibrary().catch((err: any) => setLibraryError(err.message));
+    if (sectionId) requestAnimationFrame(() => document.getElementById(sectionId)?.scrollIntoView({ block: 'start' }));
+  };
+
   const loadAudit = (f = { actor, action, outcome, target }) => {
     const params = new URLSearchParams();
     if (f.actor) params.set('actor', f.actor);
@@ -131,10 +140,11 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   const loadLibrary = async () => {
     setLibraryLoading(true);
     let problem = '';
-    const [folderResult, userResult, groupResult] = await Promise.allSettled([
+    const [folderResult, userResult, groupResult, invitationResult] = await Promise.allSettled([
       call('/api/v1/admin/folders'),
       call('/api/v1/admin/users'),
       call('/api/v1/admin/groups'),
+      workspaceType === 'COMPANY' ? call('/api/v1/admin/invitations') : Promise.resolve({ invitations: [] }),
     ]);
     if (folderResult.status === 'fulfilled') {
       setFolders(folderResult.value.folders);
@@ -158,6 +168,11 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
       setGroupNameDrafts(Object.fromEntries(groupResult.value.groups.map((group: any) => [group.id, group.name])));
     } else {
       problem = problem || groupResult.reason?.message || 'Could not load groups.';
+    }
+    if (invitationResult.status === 'fulfilled') {
+      setInvitations(invitationResult.value.invitations);
+    } else if (workspaceType === 'COMPANY') {
+      problem = problem || invitationResult.reason?.message || 'Could not load invitations.';
     }
     setLibraryError(problem);
     setLibraryLoading(false);
@@ -223,6 +238,18 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   const createAccount = async (e: React.FormEvent) => {
     e.preventDefault(); setLibraryError(''); setLibraryNotice('');
     try {
+      if (workspaceType === 'COMPANY' && newAccountType === 'standard') {
+        const created = await call('/api/v1/admin/invitations', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: newUsername, group_ids: newUserGroups }),
+        });
+        setCreatedInvitation({ username: created.invitation.username, code: created.code, expires_at: created.invitation.expires_at });
+        setInvitationCopied(false);
+        setNewUsername(''); setNewUserGroups([]);
+        await loadLibrary();
+        setLibraryNotice(`Invitation created for ${created.invitation.username}. Copy the code and share it privately.`);
+        return;
+      }
       const temporary = newAccountType === 'temporary';
       const payload = {
         username: newUsername,
@@ -236,6 +263,26 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
       setNewUsername(''); setNewEmail(''); setNewPassword(''); setNewUserGroups([]); setNewExpiresAt(''); await loadLibrary();
       setLibraryNotice(temporary ? 'Temporary account created. Its file access ends at the selected time.' : `${newAccountRole[0].toUpperCase()}${newAccountRole.slice(1)} account created.`);
     } catch (err: any) { setLibraryError(err.message); }
+  };
+
+  const revokeInvitation = async (invitationId: number) => {
+    setLibraryError(''); setLibraryNotice('');
+    try {
+      await call(`/api/v1/admin/invitations/${invitationId}/revoke`, { method: 'POST' });
+      await loadLibrary();
+      setLibraryNotice('Invitation revoked. Its code can no longer be used.');
+    } catch (err: any) { setLibraryError(err.message); }
+  };
+
+  const copyInvitationCode = async () => {
+    if (!createdInvitation) return;
+    try {
+      await navigator.clipboard.writeText(createdInvitation.code);
+      setInvitationCopied(true);
+      setLibraryError('');
+    } catch {
+      setLibraryError('Could not copy the code. Select and copy it manually.');
+    }
   };
 
   const saveAccountExpiry = async (account: any) => {
@@ -360,7 +407,7 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   const entries = data ? Object.entries(data) : [];
   const numeric = entries.filter(([, v]) => typeof v === 'number');
   const rest = entries.filter(([, v]) => typeof v !== 'number');
-  const knownKeys = new Set(OVERVIEW_GROUPS.flatMap((group) => group.keys));
+  const knownKeys = new Set([...OVERVIEW_GROUPS.flatMap((group) => group.keys), 'company_setup']);
   const grouped = OVERVIEW_GROUPS.map((group) => ({
     title: group.title,
     entries: group.keys
@@ -369,6 +416,14 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
   })).filter((group) => group.entries.length > 0);
   const otherEntries = rest.filter(([key]) => !knownKeys.has(key));
   if (otherEntries.length > 0) grouped.push({ title: 'Other', entries: otherEntries });
+  const setup = data?.company_setup as Record<string, boolean> | null | undefined;
+  const setupItems = setup ? [
+    { key: 'secure_storage', title: 'Secure company storage', detail: 'Content encryption and whole-database encryption are both enabled.' },
+    { key: 'employee_in_group', title: 'Add an employee to a group', detail: 'At least one active employee account belongs to a company group.' },
+    { key: 'shared_folder', title: 'Share a folder with the team', detail: 'An active employee can open at least one shared folder.' },
+    { key: 'readable_file', title: 'Make a file available', detail: 'An active employee can open a current, indexed file in a shared folder.' },
+  ] : [];
+  const setupComplete = setupItems.filter((item) => setup?.[item.key]).length;
 
   return (
     <div className="page admin-page">
@@ -384,7 +439,7 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
           </p>
         </div>
         <div className="segmented" role="group" aria-label="Admin sections">
-          <button type="button" aria-pressed={view === 'overview'} onClick={() => setView('overview')}>
+          <button type="button" aria-pressed={view === 'overview'} onClick={() => { setView('overview'); loadOverview(); }}>
             Overview
           </button>
           <button type="button" aria-pressed={view === 'audit'} onClick={() => setView('audit')}>
@@ -394,8 +449,7 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
             type="button"
             aria-pressed={view === 'library'}
             onClick={() => {
-              setView('library');
-              loadLibrary().catch((err: any) => setLibraryError(err.message));
+              openLibrary();
             }}
           >
             Library
@@ -431,6 +485,61 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
 
       {view === 'overview' && data && (
         <>
+          {workspaceType === 'COMPANY' && setup && (
+            <section className="admin-setup-checklist" aria-labelledby="admin-setup-title">
+              <header className="admin-setup-head">
+                <div>
+                  <p className="eyebrow-label">Company setup</p>
+                  <h2 id="admin-setup-title">Get your team ready</h2>
+                  <p className="muted">Progress updates from your current security, account, sharing, and file settings.</p>
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={loadOverview} disabled={ov === 'loading'}>
+                  <Icon name="Refresh" size={14} /> Refresh status
+                </button>
+              </header>
+              <div className="admin-setup-progress">
+                <progress value={setupComplete} max={setupItems.length} aria-label={`${setupComplete} of ${setupItems.length} company setup steps complete`} />
+                <span>{setupComplete} of {setupItems.length} complete</span>
+              </div>
+              <ol className="admin-setup-list">
+                {setupItems.map((item) => {
+                  const complete = setup[item.key] === true;
+                  const action = item.key === 'employee_in_group'
+                    ? 'Open people and groups'
+                    : item.key === 'shared_folder'
+                      ? 'Open folder sharing'
+                      : item.key === 'readable_file' && setup.secure_storage && setup.shared_folder
+                        ? 'Add a company file'
+                        : '';
+                  return (
+                    <li className={'admin-setup-item' + (complete ? ' is-complete' : '')} key={item.key}>
+                      <span className="admin-setup-mark" aria-hidden="true">{complete ? '✓' : '○'}</span>
+                      <div className="admin-setup-copy">
+                        <h3>{item.title}</h3>
+                        <p className="muted">{item.detail}</p>
+                      </div>
+                      <span className={'admin-setup-state' + (complete ? ' is-complete' : '')} role="status">{complete ? 'Complete' : 'To do'}</span>
+                      {!complete && action && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm admin-setup-action"
+                          onClick={item.key === 'readable_file' && setup.secure_storage && setup.shared_folder
+                            ? onOpenDocuments
+                            : () => openLibrary(item.key === 'shared_folder' ? 'admin-setup-folders' : 'admin-setup-people')}
+                        >
+                          {action}
+                        </button>
+                      )}
+                      {!complete && item.key === 'secure_storage' && (
+                        <p className="admin-setup-guidance">Configure both encryption keys on the Company server and restart it before adding shared files.</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              {setupComplete === setupItems.length && <p className="admin-setup-ready" role="status">Your team can sign in and open a shared company file.</p>}
+            </section>
+          )}
           {numeric.length > 0 && (
             <div className="stat-row">
               {numeric.map(([k, v]) => (
@@ -578,7 +687,7 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
             </p>
           ) : (
             <>
-              <section className="admin-section">
+              <section className="admin-section" id="admin-setup-folders">
                 <header className="admin-section-head">
                   <div>
                     <h2>Shared folders</h2>
@@ -611,24 +720,28 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
                 )}
               </section>
 
-              <section className="admin-section">
+              <section className="admin-section" id="admin-setup-people">
                 <header className="admin-section-head">
                   <div>
                     <h2>People and groups</h2>
                     <p>
                       {workspaceType === 'COMPANY'
-                        ? 'Create workspace accounts or temporary file-access accounts, organize them into groups, then share folders with those groups.'
+                        ? 'Invite standard employees to choose their own password, create elevated or temporary accounts, and organize people into groups.'
                         : 'Create workspace accounts, organize them into groups, then share folders with those groups.'}
                     </p>
                   </div>
                 </header>
                 <div className="admin-library-forms">
                   <form className="filters" onSubmit={createAccount}>
-                    <div className="field"><label htmlFor="new-username">New account</label><input id="new-username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required minLength={3} maxLength={80} pattern="[A-Za-z0-9_.-]+" autoComplete="off" /></div>
-                    <div className="field"><label htmlFor="new-email">{workspaceType === 'COMPANY' ? 'Work email for Google or company SSO' : 'Email (optional)'}</label><input id="new-email" type="email" autoComplete="off" maxLength={320} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} /></div>
-                    <div className="field"><label htmlFor="new-password">Initial password</label><input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={12} maxLength={256} autoComplete="new-password" /></div>
+                    <div className="field"><label htmlFor="new-username">{workspaceType === 'COMPANY' && newAccountType === 'standard' ? 'Employee username' : 'New account'}</label><input id="new-username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required minLength={3} maxLength={80} pattern="[A-Za-z0-9_.-]+" autoComplete="off" /></div>
                     {workspaceType === 'COMPANY' && (
-                      <div className="field"><label htmlFor="new-account-type">Account access</label><select id="new-account-type" value={newAccountType} onChange={(e) => setNewAccountType(e.target.value as 'standard' | 'temporary')}><option value="standard">Standard workspace role</option><option value="temporary">Temporary file access</option></select></div>
+                      <div className="field"><label htmlFor="new-account-type">Account access</label><select id="new-account-type" value={newAccountType} onChange={(e) => { const value = e.target.value as 'standard' | 'elevated' | 'temporary'; setNewAccountType(value); if (value === 'elevated' && newAccountRole === 'employee') setNewAccountRole('manager'); }}><option value="standard">Employee invitation</option><option value="elevated">Manager or administrator</option><option value="temporary">Temporary file access</option></select></div>
+                    )}
+                    {!(workspaceType === 'COMPANY' && newAccountType === 'standard') && (
+                      <>
+                        <div className="field"><label htmlFor="new-email">{workspaceType === 'COMPANY' ? 'Work email for Google or company SSO' : 'Email (optional)'}</label><input id="new-email" type="email" autoComplete="off" maxLength={320} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} /></div>
+                        <div className="field"><label htmlFor="new-password">Initial password</label><input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={12} maxLength={256} autoComplete="new-password" /></div>
+                      </>
                     )}
                     {workspaceType === 'COMPANY' && newAccountType === 'temporary' ? (
                       <>
@@ -637,18 +750,37 @@ export function AdminView({ currentUsername, workspaceType }: { currentUsername:
                         <small className="muted field-full">Temporary roles cannot administer user accounts. Access ends automatically at the selected time; folder deny rules still block access.</small>
                       </>
                     ) : (
-                      <div className="field"><label htmlFor="new-account-role">Role</label><select id="new-account-role" value={newAccountRole} onChange={(e) => setNewAccountRole(e.target.value)}><option value="employee">Employee</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></div>
+                      (workspaceType !== 'COMPANY' || newAccountType === 'elevated') && <div className="field"><label htmlFor="new-account-role">Role</label><select id="new-account-role" value={newAccountRole} onChange={(e) => setNewAccountRole(e.target.value)}>{workspaceType === 'COMPANY' ? <><option value="manager">Manager</option><option value="admin">Administrator</option></> : <><option value="employee">Employee</option><option value="manager">Manager</option><option value="admin">Administrator</option></>}</select></div>
                     )}
                     <fieldset className="field field-full admin-group-choices"><legend>Join groups (optional)</legend>
                       {groups.length ? groups.map((group) => <label className="admin-group-choice" key={group.id}><input type="checkbox" checked={newUserGroups.includes(group.id)} onChange={(e) => setNewUserGroups((current) => e.target.checked ? [...current, group.id] : current.filter((id) => id !== group.id))} /><span>{group.name}</span></label>) : <small className="muted">Create a group first to add employees during setup.</small>}
                     </fieldset>
-                    <div className="filters-actions"><button className="btn btn-primary">Create {workspaceType === 'COMPANY' && newAccountType === 'temporary' ? 'temporary' : 'account'}</button></div>
+                    <div className="filters-actions"><button className="btn btn-primary">{workspaceType === 'COMPANY' && newAccountType === 'standard' ? 'Create invitation' : `Create ${workspaceType === 'COMPANY' && newAccountType === 'temporary' ? 'temporary account' : 'account'}`}</button></div>
                   </form>
                   <form className="filters" onSubmit={createGroup}>
                     <div className="field"><label htmlFor="new-group">New group</label><input id="new-group" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} required minLength={2} maxLength={80} pattern="[A-Za-z0-9 _.-]+" /></div>
                     <div className="filters-actions"><button className="btn btn-primary">Create group</button></div>
                   </form>
                 </div>
+                {createdInvitation && (
+                  <div className="alert alert-success" role="status">
+                    <strong>One-time invitation for {createdInvitation.username}</strong>
+                    <p>Share this code privately. It expires {new Date(createdInvitation.expires_at).toLocaleString()} and cannot be shown again after you close this screen.</p>
+                    <code className="mono">{createdInvitation.code}</code>
+                    <div className="filters-actions"><button type="button" className="btn btn-primary btn-sm" onClick={() => void copyInvitationCode()}>{invitationCopied ? 'Copied' : 'Copy code'}</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCreatedInvitation(null); setInvitationCopied(false); }}>Hide code</button></div>
+                  </div>
+                )}
+                {workspaceType === 'COMPANY' && (
+                  <div className="table-wrap">
+                    <div className="document-change-head"><div><h3>Employee invitations</h3><p>Codes are shown only once, when created. Unused codes expire after seven days.</p></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => void loadLibrary()}>Refresh</button></div>
+                    {invitations.length ? (
+                      <table className="table">
+                        <thead><tr><th>Employee</th><th>Groups</th><th>Status</th><th>Expires</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                        <tbody>{invitations.map((invitation) => <tr key={invitation.id}><td>{invitation.username}</td><td>{invitation.groups.length ? invitation.groups.join(', ') : 'None'}</td><td><span className={'tag ' + (invitation.status === 'pending' ? 'tag-warn' : invitation.status === 'redeemed' ? 'tag-ok' : 'tag-muted')}>{invitation.status}</span></td><td>{new Date(invitation.expires_at).toLocaleString()}</td><td className="cell-end">{invitation.status === 'pending' && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void revokeInvitation(invitation.id)}>Revoke</button>}</td></tr>)}</tbody>
+                      </table>
+                    ) : <p className="muted">No employee invitations yet.</p>}
+                  </div>
+                )}
                 {groups.length > 0 && (
                   <div className="admin-groups-list">
                     <h3>Existing groups</h3>

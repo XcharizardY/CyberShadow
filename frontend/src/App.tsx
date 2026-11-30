@@ -1,6 +1,7 @@
 // Main signed-in workspace shell: restores the session, loads shared data, and routes between work areas.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  API,
   call,
   loadAllDocuments,
   loadSecurityStatus,
@@ -26,6 +27,8 @@ import { FirewallView } from './components/FirewallView';
 import { TemporaryWatermark } from './components/TemporaryWatermark';
 import { useSpotlight } from './useSpotlight';
 import type { SecurityStatus } from './securityTypes';
+import { dismissCompanyGettingStarted, isCompanyGettingStartedDismissed } from './company-onboarding.mjs';
+import { collectChatNotificationCandidates } from './chat-notifications.mjs';
 
 const TITLES: Record<Tab, string> = {
   Ask: 'Ask',
@@ -74,7 +77,106 @@ export default function App() {
   const [uploadRequested, setUploadRequested] = useState(false);
   const [darkTheme, setDarkTheme] = useState(() => document.documentElement.dataset.theme === 'dark');
   const [temporarySessionHidden, setTemporarySessionHidden] = useState(false);
+  const [companyGettingStartedOpen, setCompanyGettingStartedOpen] = useState(false);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [chatNotificationsEnabled, setChatNotificationsEnabled] = useState(false);
+  const [pendingChatRoomKey, setPendingChatRoomKey] = useState<string | null>(null);
+  const chatNotificationCursors = useRef(new Map<string, number>());
   useSpotlight();
+
+  useEffect(() => {
+    if (!signedIn || status?.workspace_type !== 'COMPANY' || !user?.id) {
+      setCompanyGettingStartedOpen(false);
+      return;
+    }
+    setCompanyGettingStartedOpen(!isCompanyGettingStartedDismissed(API || window.location.origin, user.id));
+  }, [signedIn, status?.workspace_type, user?.id]);
+
+  useEffect(() => {
+    if (!signedIn || status?.workspace_type !== 'COMPANY' || !user?.id) {
+      setChatUnreadCount(0);
+      setChatNotificationsEnabled(false);
+      return;
+    }
+    let stored = false;
+    try {
+      stored = localStorage.getItem(`cybershadow-chat-notifications:${API || window.location.origin}:${user.id}`) === 'on';
+    } catch { /* Notifications remain off when local preferences cannot be read. */ }
+    setChatNotificationsEnabled(stored);
+    chatNotificationCursors.current.clear();
+    void window.cybershadowDesktop?.setChatNotificationsEnabled(stored).catch(() => {});
+  }, [signedIn, status?.workspace_type, user?.id]);
+
+  const changeChatNotifications = async (enabled: boolean) => {
+    if (enabled) {
+      if (!('Notification' in window)) throw new Error('Windows notifications are unavailable in this app.');
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Allow CyberShadow notifications in Windows settings, then try again.');
+    }
+    const key = `cybershadow-chat-notifications:${API || window.location.origin}:${user?.id}`;
+    try {
+      if (enabled) localStorage.setItem(key, 'on'); else localStorage.removeItem(key);
+    } catch {
+      throw new Error('CyberShadow could not save this computer’s notification setting.');
+    }
+    setChatNotificationsEnabled(enabled);
+    chatNotificationCursors.current.clear();
+    await window.cybershadowDesktop?.setChatNotificationsEnabled(enabled);
+  };
+
+  useEffect(() => {
+    if (!signedIn || status?.workspace_type !== 'COMPANY') {
+      chatNotificationCursors.current.clear();
+      return;
+    }
+    if (!chatNotificationsEnabled) chatNotificationCursors.current.clear();
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let loading = false;
+    const refresh = async () => {
+      if (cancelled || loading) return;
+      loading = true;
+      try {
+        const result: any = await call('/api/v1/chats/unread');
+        if (!cancelled) {
+          setChatUnreadCount(Math.max(0, Number(result.unread_count) || 0));
+          const candidates = chatNotificationsEnabled
+            ? collectChatNotificationCandidates(Array.isArray(result.chats) ? result.chats : [], chatNotificationCursors.current)
+            : [];
+          if (chatNotificationsEnabled && (!document.hasFocus() || document.visibilityState !== 'visible') && 'Notification' in window && Notification.permission === 'granted') {
+            for (const candidate of candidates) {
+              const notification = new Notification('New Company chat message', {
+                body: `${candidate.sender} · ${candidate.room}`,
+                tag: `cybershadow-chat-${candidate.key}`,
+                renotify: false,
+              });
+              notification.onclick = () => {
+                setPendingChatRoomKey(candidate.key);
+                setTab('Chat');
+                void window.cybershadowDesktop?.focusChatRoom(candidate.key);
+                notification.close();
+              };
+            }
+          }
+        }
+      } catch (error: any) {
+        if (!cancelled && error?.status === 503) setChatUnreadCount(0);
+      } finally {
+        loading = false;
+        if (!cancelled) timer = setTimeout(refresh, 5000);
+      }
+    };
+    const onVisible = () => { clearTimeout(timer); void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    void refresh();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [signedIn, status?.workspace_type, chatNotificationsEnabled]);
 
   useEffect(() => {
     if (!user?.temporary_role) {
@@ -146,6 +248,7 @@ export default function App() {
     }
     setSignedIn(false);
     setUser(null);
+    setChatUnreadCount(0);
     setDocs([]);
     setSecurityStatus(null);
     setTab('Ask');
@@ -268,6 +371,7 @@ export default function App() {
           open={navOpen}
           onClose={() => setNavOpen(false)}
           onOpenMore={() => setNavOpen(true)}
+          chatUnreadCount={chatUnreadCount}
         />
 
         <div className="main">
@@ -331,7 +435,7 @@ export default function App() {
               if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') event.preventDefault();
             } : undefined}
           >
-            {!!user?.temporary_role && <p className="temporary-access-notice" role="status">Temporary access for {user.username}: file and assistant text is watermarked; app copy, download and print controls are disabled. Operating-system screenshots and direct browser/API access cannot be fully blocked.</p>}
+            {!!user?.temporary_role && <p className="temporary-access-notice" role="status">Temporary access for {user.username}: file and assistant text is watermarked; app copy, download and print controls are disabled. Operating-system screenshots and direct API access cannot be fully blocked.</p>}
             {loadError && (
               <div className="alert alert-error" role="alert">
                 <span>{loadError}</span>
@@ -357,6 +461,12 @@ export default function App() {
                 docCount={docs.length}
                 docsUnavailable={!!loadError}
                 isAdmin={user?.role === 'admin'}
+                companyGettingStartedOpen={companyGettingStartedOpen && status?.workspace_type === 'COMPANY'}
+                onShowCompanyGettingStarted={() => setCompanyGettingStartedOpen(true)}
+                onDismissCompanyGettingStarted={() => {
+                  if (user?.id) dismissCompanyGettingStarted(API || window.location.origin, user.id);
+                  setCompanyGettingStartedOpen(false);
+                }}
                 onOpenDoc={setViewer}
                 onOpenFiles={() => {
                   go('Documents');
@@ -366,7 +476,7 @@ export default function App() {
               />
             )}
             {tab === 'Assistant' && <Assistant onOpenDoc={setViewer} restrictDownloads={!!user?.temporary_role} />}
-            {tab === 'Chat' && <ChatView docs={docs} currentUsername={user?.username ?? ''} onOpenDoc={setViewer} />}
+            {tab === 'Chat' && <ChatView docs={docs} currentUsername={user?.username ?? ''} onOpenDoc={setViewer} requestedRoomKey={pendingChatRoomKey} onRoomRequestHandled={() => setPendingChatRoomKey(null)} />}
             {tab === 'Security' && securityStatus && securityReady && (
               <SecurityView
                 status={securityStatus}
@@ -387,8 +497,12 @@ export default function App() {
                 onOpenDoc={setViewer}
               />
             )}
-            {tab === 'Settings' && <SettingsView ai={ai} status={status} reload={load} />}
-            {tab === 'Admin' && <AdminView currentUsername={user?.username ?? ''} workspaceType={status?.workspace_type ?? 'PERSONAL'} />}
+            {tab === 'Settings' && <SettingsView ai={ai} status={status} reload={load} isAdmin={user?.role === 'admin'} notificationsEnabled={chatNotificationsEnabled} onNotificationsChange={changeChatNotifications} />}
+            {tab === 'Admin' && <AdminView
+              currentUsername={user?.username ?? ''}
+              workspaceType={status?.workspace_type ?? 'PERSONAL'}
+              onOpenDocuments={() => { go('Documents'); setUploadRequested(true); }}
+            />}
           </main>
         </div>
       </div>

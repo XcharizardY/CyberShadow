@@ -4,21 +4,24 @@ Account and group administration is admin-only. Folder permissions can be manage
 Folder Manager on that tree. Every mutation writes an audit event; permission changes take effect on the next
 request because authorization is evaluated per request and never cached (see services/authorization.py).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
 import re
+import secrets
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
-from .config import get_settings
+from .config import WorkspaceType, get_settings
 from .db import get_db
-from .models import ChatMessage, DirectChat, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, Group, GroupChat, User, UserIdentity
+from .models import ChatMessage, CompanyInvitation, DirectChat, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, Group, GroupChat, User, UserIdentity
 from .security import current_user, hash_password, require_role, revoke_all_mcp_tokens
 from .services.accounts import is_user_active, utc_iso, utcnow_naive
 from .services.authorization import can_manage_folder
 from .services.audit import audit
+from .services.chat_read_state import initialize_group_read_state
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -57,6 +60,11 @@ class PasswordReset(BaseModel):
 
 class GroupCreate(BaseModel):
     name: str = Field(pattern=r"^[A-Za-z0-9 _.-]{2,80}$")
+
+
+class CompanyInvitationCreate(BaseModel):
+    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,80}$")
+    group_ids: list[int] = Field(default_factory=list, max_length=50)
 
 
 class AclRuleCreate(BaseModel):
@@ -118,6 +126,25 @@ def _user_json(user: User) -> dict:
         "temporary_role": user.temporary_role,
         "expires_at": utc_iso(user.expires_at),
         "groups": sorted(group.name for group in user.groups),
+    }
+
+
+def _company_invitation_json(invitation: CompanyInvitation, now: datetime) -> dict:
+    status = (
+        "revoked" if invitation.revoked_at is not None
+        else "redeemed" if invitation.redeemed_at is not None
+        else "expired" if invitation.expires_at <= now
+        else "pending"
+    )
+    return {
+        "id": invitation.id,
+        "username": invitation.username,
+        "groups": sorted(group.name for group in invitation.groups),
+        "status": status,
+        "created_at": utc_iso(invitation.created_at),
+        "expires_at": utc_iso(invitation.expires_at),
+        "redeemed_at": utc_iso(invitation.redeemed_at),
+        "revoked_at": utc_iso(invitation.revoked_at),
     }
 
 
@@ -255,6 +282,98 @@ def remove_folder_acl(folder_id: int, rule_id: int, request: Request, db: Sessio
 
 
 # --- users ---------------------------------------------------------------------------------------------------
+
+@router.post("/invitations", status_code=201)
+def create_company_invitation(
+    payload: CompanyInvitationCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
+        raise HTTPException(404, "Employee invitations are available only in a Company workspace")
+
+    admin_id, admin_username = admin.id, admin.username
+    if db.get_bind().dialect.name == "sqlite":
+        # The admin dependency has read the user row already. Start a write transaction before checking for a
+        # duplicate active invitation so concurrent clicks cannot issue multiple codes for the same username.
+        db.commit()
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    username = payload.username.strip()
+    now = utcnow_naive()
+    if db.query(User.id).filter(User.username == username).first():
+        raise HTTPException(409, "That username is already in use")
+    if db.query(CompanyInvitation.id).filter(
+        CompanyInvitation.username == username,
+        CompanyInvitation.redeemed_at.is_(None),
+        CompanyInvitation.revoked_at.is_(None),
+        CompanyInvitation.expires_at > now,
+    ).first():
+        raise HTTPException(409, "There is already a pending invitation for that username")
+
+    group_ids = set(payload.group_ids)
+    if any(group_id < 1 for group_id in group_ids):
+        raise HTTPException(422, "Group IDs must be positive")
+    groups = db.query(Group).filter(Group.id.in_(group_ids)).all() if group_ids else []
+    if len(groups) != len(group_ids):
+        raise HTTPException(404, "One or more groups not found")
+
+    code = secrets.token_urlsafe(32)
+    invitation = CompanyInvitation(
+        username=username,
+        token_digest=hashlib.sha256(code.encode("ascii")).hexdigest(),
+        created_by_id=admin_id,
+        expires_at=now + timedelta(days=7),
+        groups=groups,
+    )
+    db.add(invitation)
+    db.commit()
+    db.refresh(invitation)
+    audit(db, admin_username, "company_invitation_create", f"invitation {invitation.id} for {username}", request_id=request.state.request_id)
+    return {"invitation": _company_invitation_json(invitation, now), "code": code}
+
+
+@router.get("/invitations")
+def list_company_invitations(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_role("admin")),
+):
+    if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
+        raise HTTPException(404, "Employee invitations are available only in a Company workspace")
+    now = utcnow_naive()
+    rows = db.query(CompanyInvitation).order_by(CompanyInvitation.created_at.desc(), CompanyInvitation.id.desc()).limit(200).all()
+    return {"invitations": [_company_invitation_json(row, now) for row in rows]}
+
+
+@router.post("/invitations/{invitation_id}/revoke")
+def revoke_company_invitation(
+    invitation_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    if get_settings().effective_workspace_type != WorkspaceType.COMPANY:
+        raise HTTPException(404, "Employee invitations are available only in a Company workspace")
+    admin_username = admin.username
+    if db.get_bind().dialect.name == "sqlite":
+        db.commit()
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    now = utcnow_naive()
+    changed = db.query(CompanyInvitation).filter(
+        CompanyInvitation.id == invitation_id,
+        CompanyInvitation.redeemed_at.is_(None),
+        CompanyInvitation.revoked_at.is_(None),
+        CompanyInvitation.expires_at > now,
+    ).update({CompanyInvitation.revoked_at: now}, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        invitation = db.get(CompanyInvitation, invitation_id)
+        if invitation is None:
+            raise HTTPException(404, "Invitation not found")
+        raise HTTPException(409, "Only a pending invitation can be revoked")
+    db.commit()
+    audit(db, admin_username, "company_invitation_revoke", f"invitation {invitation_id}", request_id=request.state.request_id)
+    return {"id": invitation_id, "revoked": True}
 
 @router.get("/users")
 def list_users(db: Session = Depends(get_db), _: User = Depends(require_role("admin"))):
@@ -415,6 +534,8 @@ def add_group_member(group_id: int, user_id: int, request: Request, db: Session 
     group, user = _get(db, Group, group_id, "Group"), _get(db, User, user_id, "User")
     if user not in group.users:
         group.users.append(user)
+        db.flush()
+        initialize_group_read_state(db, user.id, group.id)
         db.commit()
         audit(db, admin.username, "group_member_add", f"{group.name}: {user.username}", request_id=request.state.request_id)
     return {"group_id": group.id, "user_id": user.id}

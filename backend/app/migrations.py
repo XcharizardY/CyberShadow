@@ -303,6 +303,20 @@ def _add_security_feedback_review(connection: Connection) -> None:
     ))
 
 
+def _add_chat_message_mutation_metadata(connection: Connection) -> None:
+    """Track message edits and tombstones without changing existing history rows."""
+    group_columns = {column["name"] for column in inspect(connection).get_columns("chat_messages")}
+    direct_columns = {column["name"] for column in inspect(connection).get_columns("direct_chat_messages")}
+    for columns, column_name, statement in (
+        (group_columns, "edited_at", "ALTER TABLE chat_messages ADD COLUMN edited_at DATETIME"),
+        (group_columns, "deleted_at", "ALTER TABLE chat_messages ADD COLUMN deleted_at DATETIME"),
+        (direct_columns, "edited_at", "ALTER TABLE direct_chat_messages ADD COLUMN edited_at DATETIME"),
+        (direct_columns, "deleted_at", "ALTER TABLE direct_chat_messages ADD COLUMN deleted_at DATETIME"),
+    ):
+        if column_name not in columns:
+            connection.execute(text(statement))
+
+
 def apply_migrations(engine: Engine) -> None:
     metadata = MetaData()
     versions = Table("schema_migrations", metadata, Column("version", String(64), primary_key=True), Column("applied_order", Integer, nullable=False))
@@ -365,8 +379,31 @@ def apply_migrations(engine: Engine) -> None:
         migrations.append(("023_user_temporary_access", [], _add_user_temporary_access))
         migrations.append(("024_document_change_requests", [Base.metadata.tables["document_change_requests"]], None))
         migrations.append(("025_external_sign_in", [Base.metadata.tables["user_identities"]], _add_external_sign_in))
+        migrations.append(("026_chat_read_states", [Base.metadata.tables["group_chat_read_states"], Base.metadata.tables["direct_chat_read_states"]], _backfill_chat_read_states))
+        migrations.append(("027_company_invitations", [
+            Base.metadata.tables["company_invitations"],
+            Base.metadata.tables["company_invitation_groups"],
+        ], None))
+        migrations.append(("028_chat_message_mutations", [], _add_chat_message_mutation_metadata))
         for ordinal, (version, tables, step) in enumerate(migrations, 1):
             if version in applied: continue
             for table in tables: table.create(connection, checkfirst=True)
             if step: step(connection)
             connection.execute(versions.insert().values(version=version, applied_order=ordinal))
+
+
+def _backfill_chat_read_states(connection: Connection) -> None:
+    """Treat all existing messages as read for current room members at rollout."""
+    connection.execute(text(
+        "INSERT OR IGNORE INTO group_chat_read_states (user_id, chat_id, last_read_message_id) "
+        "SELECT ug.user_id, gc.id, COALESCE(MAX(cm.id), 0) "
+        "FROM user_groups ug JOIN group_chats gc ON gc.group_id=ug.group_id "
+        "LEFT JOIN chat_messages cm ON cm.chat_id=gc.id GROUP BY ug.user_id, gc.id"
+    ))
+    connection.execute(text(
+        "INSERT OR IGNORE INTO direct_chat_read_states (user_id, chat_id, last_read_message_id) "
+        "SELECT participant.user_id, dc.id, COALESCE(MAX(dm.id), 0) "
+        "FROM direct_chats dc JOIN (SELECT id, low_user_id AS user_id FROM direct_chats "
+        "UNION ALL SELECT id, high_user_id AS user_id FROM direct_chats) participant ON participant.id=dc.id "
+        "LEFT JOIN direct_chat_messages dm ON dm.chat_id=dc.id GROUP BY participant.user_id, dc.id"
+    ))

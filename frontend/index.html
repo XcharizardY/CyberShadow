@@ -5,14 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#e9ebe6" />
-    <meta name="description" content="CyberShadow is a private, role-scoped knowledge assistant with cited answers." />
-    <link rel="icon" type="image/svg+xml" href="/brand/cybershadow-32.svg" />
-    <!-- No inline or third-party script may run; the session cookie is HttpOnly, and the API origin is explicit. -->
+    <!-- No inline or third-party script may run; API calls go to the configured Company API. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="__CYBERSHADOW_CSP__"
     />
-    <title>CyberShadow · Private Knowledge Manual</title>
+    <meta name="cybershadow-api-origin" content="__CYBERSHADOW_API_ORIGIN__" />
+    <title>CyberShadow</title>
   </head>
   <body>
     <div id="root"></div>

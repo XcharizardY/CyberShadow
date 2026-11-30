@@ -30,6 +30,9 @@ type Props = {
   docCount: number;
   docsUnavailable: boolean;
   isAdmin: boolean;
+  companyGettingStartedOpen: boolean;
+  onShowCompanyGettingStarted: () => void;
+  onDismissCompanyGettingStarted: () => void;
   onOpenDoc: (t: ViewerTarget) => void;
   onOpenFiles: () => void;
   rolesFor: (id: number) => string;
@@ -59,6 +62,9 @@ export function AskView({
   docCount,
   docsUnavailable,
   isAdmin,
+  companyGettingStartedOpen,
+  onShowCompanyGettingStarted,
+  onDismissCompanyGettingStarted,
   onOpenDoc,
   onOpenFiles,
   rolesFor,
@@ -175,11 +181,42 @@ export function AskView({
     <div className="ask-layout">
       <div className="ask-main">
         <header className="ask-head">
-          <h2 className="ask-title">Ask the documents</h2>
-          <p className="ask-lede">
-            Answers are drawn only from files your role can open, and every claim keeps the passage behind it in view.
-          </p>
+          <div className="ask-heading-copy">
+            <h2 className="ask-title">Ask the documents</h2>
+            <p className="ask-lede">
+              Answers are drawn only from files your role can open, and every claim keeps the passage behind it in view.
+            </p>
+          </div>
+          {workspaceType === 'COMPANY' && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm company-guide-reopen"
+              aria-expanded={companyGettingStartedOpen}
+              aria-controls={companyGettingStartedOpen ? 'company-getting-started' : undefined}
+              onClick={companyGettingStartedOpen ? onDismissCompanyGettingStarted : onShowCompanyGettingStarted}
+            >
+              {companyGettingStartedOpen ? 'Dismiss guide' : 'Getting started'}
+            </button>
+          )}
         </header>
+
+        {workspaceType === 'COMPANY' && companyGettingStartedOpen && (
+          <section id="company-getting-started" className="company-getting-started" aria-labelledby="company-getting-started-title">
+            <div className="company-getting-started-copy">
+              <p className="eyebrow-label">Company workspace</p>
+              <h3 id="company-getting-started-title">Getting started</h3>
+              <p>Ask searches company files your account is allowed to open. Open a source to check where an answer came from.</p>
+              <ol>
+                <li>Browse the shared files available to your account.</li>
+                <li>Ask a question about those files and open the cited source.</li>
+                <li>If a file is missing, ask your company administrator to update your access.</li>
+              </ol>
+            </div>
+            <div className="company-getting-started-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={onOpenFiles}>Browse shared files</button>
+            </div>
+          </section>
+        )}
 
         {docCount > 0 ? (
           <form className="ask-composer" onSubmit={submit} aria-busy={streaming}>

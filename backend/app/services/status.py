@@ -4,6 +4,7 @@ No secrets and no network calls: provider objects are only constructed, which al
 check. Describing the provider in use (not just the configured model name) keeps the report honest when, for
 example, a deterministic test provider is active.
 """
+import os
 from urllib.parse import urlparse
 
 from ..config import DeploymentMode, Settings, WorkspaceType
@@ -26,6 +27,12 @@ def describe_deployment(settings: Settings, embedding_factory=get_embedding_prov
     return {
         "mode": settings.mode.value,
         "workspace_type": settings.effective_workspace_type.value,
+        "desktop_company_setup_available": (
+            settings.mode == DeploymentMode.LOCAL
+            and settings.effective_workspace_type == WorkspaceType.PERSONAL
+            and bool(os.environ.get("CYBERSHADOW_DESKTOP_WORKSPACE_FILE"))
+            and bool(os.environ.get("CYBERSHADOW_DESKTOP_STARTUP_TOKEN"))
+        ),
         "local_enforced": settings.mode == DeploymentMode.LOCAL,  # in LOCAL mode the providers refuse any model host that is not allow-listed
         "external_ai_enabled": settings.cloud_ai_enabled,
         "web_access_enabled": settings.effective_workspace_type == WorkspaceType.COMPANY and settings.agent_tools_enabled and settings.web_tool_enabled,

@@ -149,6 +149,8 @@ activemq-data/
 
 # Environments
 .env
+.env.company
+deploy/company/.env.company
 .envrc
 .venv
 env/
@@ -227,3 +229,5 @@ dist/
 coverage/
 tmp/
 *.tsbuildinfo
+# Staging area for files waiting to be deleted by hand
+_to_delete/

@@ -8,8 +8,24 @@ def test_migrations_create_and_record_current_schema():
     engine = create_engine("sqlite:///:memory:")
     apply_migrations(engine)
     names = set(inspect(engine).get_table_names())
-    assert {"schema_migrations", "indexing_jobs", "document_acls", "documents", "document_change_requests", "group_chats", "direct_chats", "direct_chat_messages"} <= names
+    assert {"schema_migrations", "indexing_jobs", "document_acls", "documents", "document_change_requests", "group_chats", "direct_chats", "direct_chat_messages", "group_chat_read_states", "direct_chat_read_states", "company_invitations", "company_invitation_groups"} <= names
     apply_migrations(engine)  # idempotent
+
+
+def test_migration_028_adds_edit_and_delete_metadata_to_existing_chat_tables():
+    engine = create_engine("sqlite:///:memory:")
+    apply_migrations(engine)
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE chat_messages DROP COLUMN edited_at"))
+        connection.execute(text("ALTER TABLE chat_messages DROP COLUMN deleted_at"))
+        connection.execute(text("ALTER TABLE direct_chat_messages DROP COLUMN edited_at"))
+        connection.execute(text("ALTER TABLE direct_chat_messages DROP COLUMN deleted_at"))
+        connection.execute(text("DELETE FROM schema_migrations WHERE version = '028_chat_message_mutations'"))
+    apply_migrations(engine)
+    for table in ("chat_messages", "direct_chat_messages"):
+        columns = {column["name"] for column in inspect(engine).get_columns(table)}
+        assert {"edited_at", "deleted_at"} <= columns
+    apply_migrations(engine)
 
 
 def test_migration_003_upgrades_a_legacy_chunks_table():
@@ -75,3 +91,24 @@ def test_migration_012_backfills_private_rooms_for_existing_groups():
         chat_group_id = connection.execute(text("SELECT group_id FROM group_chats WHERE group_id = :id"), {"id": group_id}).scalar_one()
         assert chat_group_id == group_id
         assert connection.execute(text("SELECT version FROM schema_migrations WHERE version = '012_group_chat'")).scalar_one()
+
+
+def test_migration_026_starts_existing_chat_members_at_the_latest_message():
+    engine = create_engine("sqlite:///:memory:")
+    apply_migrations(engine)
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO users (username, password_hash, role, active, session_version) VALUES ('read-one', 'x', 'employee', 1, 0), ('read-two', 'x', 'employee', 1, 0)"))
+        connection.execute(text("INSERT INTO groups (name) VALUES ('read-group')"))
+        connection.execute(text("INSERT INTO group_chats (group_id) VALUES (1)"))
+        connection.execute(text("INSERT INTO user_groups (user_id, group_id) VALUES (1, 1), (2, 1)"))
+        connection.execute(text("INSERT INTO chat_messages (chat_id, sender_id, sender_username, body) VALUES (1, 1, 'read-one', 'legacy-1'), (1, 2, 'read-two', 'legacy-2')"))
+        connection.execute(text("INSERT INTO direct_chats (low_user_id, high_user_id) VALUES (1, 2)"))
+        connection.execute(text("INSERT INTO direct_chat_messages (chat_id, sender_id, sender_username, body) VALUES (1, 1, 'read-one', 'legacy-dm')"))
+        connection.execute(text("DELETE FROM group_chat_read_states"))
+        connection.execute(text("DELETE FROM direct_chat_read_states"))
+        connection.execute(text("DELETE FROM schema_migrations WHERE version = '026_chat_read_states'"))
+    apply_migrations(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT last_read_message_id FROM group_chat_read_states WHERE user_id=1 AND chat_id=1")).scalar_one() == 2
+        assert connection.execute(text("SELECT last_read_message_id FROM group_chat_read_states WHERE user_id=2 AND chat_id=1")).scalar_one() == 2
+        assert connection.execute(text("SELECT COUNT(*) FROM direct_chat_read_states WHERE last_read_message_id=1")).scalar_one() == 2

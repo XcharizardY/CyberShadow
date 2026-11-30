@@ -1,6 +1,8 @@
 """Behavioral tests for company administration, account provisioning, file permissions, and temporary access."""
 
 import os
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -22,7 +24,7 @@ from app.embeddings import DeterministicEmbeddingProvider
 from app.ingestion import index_upload
 from app.main import app, rate_windows
 from app.migrations import apply_migrations
-from app.models import ChatMessage, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, McpToken, User
+from app.models import ChatMessage, CompanyInvitation, DirectChatMessage, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, McpToken, User
 from app.security import hash_password, token_for
 from app.services.authorization import can_manage_folder, can_read_folder, can_write_folder
 
@@ -161,13 +163,114 @@ def test_new_employee_can_join_groups_as_part_of_account_creation(api):
     assert "invalid-hire" not in {user["username"] for user in api.client.get(ADMIN + "/users", headers=root).json()["users"]}
 
 
-def _company_workspace(monkeypatch):
+def _company_workspace(monkeypatch, api):
     monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
     get_settings.cache_clear()
+    api.client.headers["Origin"] = "cybershadow://app"
+
+
+def test_company_invitation_is_admin_only_and_redeems_once_with_groups(api, monkeypatch):
+    _company_workspace(monkeypatch, api)
+    root = api.h["root"]
+    group = api.client.post(ADMIN + "/groups", headers=root, json={"name": "invite-team"}).json()
+
+    assert api.client.get(ADMIN + "/invitations", headers=api.h["emp"]).status_code == 403
+    assert api.client.post(ADMIN + "/invitations", headers=api.h["emp"], json={
+        "username": "invited-person", "group_ids": [group["id"]],
+    }).status_code == 403
+
+    issued = api.client.post(ADMIN + "/invitations", headers=root, json={
+        "username": "invited-person", "group_ids": [group["id"]],
+    })
+    assert issued.status_code == 201, issued.text
+    code = issued.json()["code"]
+    assert len(code) == 43
+    listed = api.client.get(ADMIN + "/invitations", headers=root).json()["invitations"]
+    assert listed[0]["status"] == "pending"
+    assert listed[0]["groups"] == ["invite-team"]
+    assert "code" not in listed[0] and "token_digest" not in listed[0]
+    with api.session() as db:
+        invite = db.query(CompanyInvitation).filter_by(username="invited-person").one()
+        assert invite.token_digest == hashlib.sha256(code.encode("ascii")).hexdigest()
+        assert code not in invite.token_digest
+
+    redeemed = api.client.post("/api/v1/auth/invitations/redeem", json={
+        "code": code, "password": "a-unique-invitation-password-2026",
+    })
+    assert redeemed.status_code == 201, redeemed.text
+    assert api.client.get("/api/v1/auth/me").json()["username"] == "invited-person"
+    users = api.client.get(ADMIN + "/users", headers=root).json()["users"]
+    user = next(item for item in users if item["username"] == "invited-person")
+    assert user["role"] == "employee" and user["groups"] == ["invite-team"]
+    assert api.client.post("/api/v1/auth/invitations/redeem", json={
+        "code": code, "password": "another-unique-password-2026",
+    }).status_code == 400
+    assert api.client.get(ADMIN + "/invitations", headers=root).json()["invitations"][0]["status"] == "redeemed"
+
+
+def test_company_invitation_revoke_and_expiry_are_enforced(api, monkeypatch):
+    _company_workspace(monkeypatch, api)
+    root = api.h["root"]
+    revoked = api.client.post(ADMIN + "/invitations", headers=root, json={"username": "revoked-person"}).json()
+    revoke_result = api.client.post(f"{ADMIN}/invitations/{revoked['invitation']['id']}/revoke", headers=root)
+    assert revoke_result.status_code == 200
+    assert api.client.post("/api/v1/auth/invitations/redeem", json={
+        "code": revoked["code"], "password": "a-unique-invitation-password-2026",
+    }).status_code == 400
+
+    expired = api.client.post(ADMIN + "/invitations", headers=root, json={"username": "expired-person"}).json()
+    with api.session() as db:
+        invite = db.get(CompanyInvitation, expired["invitation"]["id"])
+        invite.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=1)
+        db.commit()
+    assert api.client.post("/api/v1/auth/invitations/redeem", json={
+        "code": expired["code"], "password": "a-unique-invitation-password-2026",
+    }).status_code == 400
+    statuses = {item["username"]: item["status"] for item in api.client.get(ADMIN + "/invitations", headers=root).json()["invitations"]}
+    assert statuses == {"revoked-person": "revoked", "expired-person": "expired"}
+
+
+def test_concurrent_redemption_claims_an_invitation_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("CYBERSHADOW_MODE", "LOCAL")
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    monkeypatch.setenv("CYBERSHADOW_DATABASE_URL", f"sqlite:///{(tmp_path / 'invitation-race.db').as_posix()}")
+    get_settings.cache_clear()
+    engine = create_engine(get_settings().database_url, connect_args={"check_same_thread": False, "timeout": 30})
+    db_module.enable_sqlite_foreign_keys(engine)
+    session_local = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(main_module, "engine", engine)
+    monkeypatch.setattr(db_module, "SessionLocal", session_local)
+    apply_migrations(engine)
+
+    code = "a" * 43
+    with session_local() as db:
+        db.add(User(username="race-admin", password_hash=hash_password("test-password-123"), role="admin"))
+        db.add(CompanyInvitation(username="race-member", token_digest=hashlib.sha256(code.encode("ascii")).hexdigest(),
+                                 expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7)))
+        db.commit()
+
+    try:
+        with TestClient(app) as client:
+            def redeem(_index):
+                return client.post("/api/v1/auth/invitations/redeem", json={
+                    "code": code, "password": "a-unique-invitation-password-2026",
+                }).status_code
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                statuses = list(pool.map(redeem, range(2)))
+        assert sorted(statuses) == [201, 400]
+        with session_local() as db:
+            assert db.query(User).filter_by(username="race-member").count() == 1
+            invite = db.query(CompanyInvitation).one()
+            assert invite.redeemed_at is not None
+    finally:
+        app.dependency_overrides.clear()
+        rate_windows.clear()
+        engine.dispose()
 
 
 def test_temporary_role_account_proposes_changes_for_approval_and_rejection_erases_content(api, monkeypatch):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     expiry = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
     created = api.client.post(ADMIN + "/users", headers=api.h["root"], json={
         "username": "temp-freelancer", "password": "welcome-password-123", "temporary_role": "freelancer",
@@ -255,7 +358,7 @@ def test_temporary_role_account_proposes_changes_for_approval_and_rejection_eras
 
 
 def test_temporary_account_expiry_blocks_tokens_and_admin_can_extend(api, monkeypatch):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     expires = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
     created = api.client.post(ADMIN + "/users", headers=api.h["root"], json={
         "username": "temp-viewer", "password": "welcome-password-123", "temporary_role": "viewer", "expires_at": expires,
@@ -290,6 +393,59 @@ def test_group_lifecycle_and_membership(api):
     assert api.client.delete(f"{ADMIN}/groups/{gid}/members/{api.ids['emp']}", headers=api.h["root"]).status_code == 200
     assert api.client.get(ADMIN + "/groups", headers=api.h["root"]).json()["groups"][0]["members"] == []
     assert api.client.put(f"{ADMIN}/groups/999/members/{api.ids['emp']}", headers=api.h["root"]).status_code == 404
+
+
+def test_company_setup_overview_tracks_employee_file_access(api, monkeypatch):
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    get_settings.cache_clear()
+    try:
+        root, employee = api.h["root"], api.h["emp"]
+        assert api.client.get(ADMIN + "/overview", headers=employee).status_code == 403
+
+        initial = api.client.get(ADMIN + "/overview", headers=root)
+        assert initial.status_code == 200
+        assert initial.json()["company_setup"] == {
+            "secure_storage": True,
+            "employee_in_group": False,
+            "shared_folder": False,
+            "readable_file": False,
+        }
+        monkeypatch.setenv("CYBERSHADOW_STORAGE_ENCRYPTION_ENABLED", "0")
+        get_settings.cache_clear()
+        assert api.client.get(ADMIN + "/overview", headers=root).json()["company_setup"]["secure_storage"] is False
+        monkeypatch.setenv("CYBERSHADOW_STORAGE_ENCRYPTION_ENABLED", "1")
+        get_settings.cache_clear()
+
+        group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "setup-team"}).json()["id"]
+        assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{api.ids['emp']}", headers=root).status_code == 200
+        assert api.client.get(ADMIN + "/overview", headers=root).json()["company_setup"]["employee_in_group"] is True
+
+        folder = api.client.post(ADMIN + "/folders", headers=root, json={"name": "Team files"})
+        assert folder.status_code == 201
+        folder_id = folder.json()["id"]
+        assert api.client.post(f"{ADMIN}/folders/{folder_id}/acl", headers=root,
+                               json={"group_id": group_id, "access_level": "viewer"}).status_code == 201
+        assert api.client.get(ADMIN + "/overview", headers=root).json()["company_setup"]["shared_folder"] is True
+
+        with api.session() as db:
+            document, _ = index_upload(
+                db, "setup-first.md", "text/markdown", b"First team setup document.",
+                f"Company Library folder {folder_id}", ["employee"],
+                DeterministicEmbeddingProvider(), folder_id=folder_id,
+            )
+            document_id = document.id
+        ready = api.client.get(ADMIN + "/overview", headers=root)
+        assert ready.json()["company_setup"]["readable_file"] is True
+        assert "setup-first.md" not in ready.text
+
+        with api.session() as db:
+            db.add(DocumentACL(document_id=document_id, user_id=api.ids["emp"], effect="deny"))
+            db.commit()
+        blocked = api.client.get(ADMIN + "/overview", headers=root)
+        assert blocked.json()["company_setup"]["shared_folder"] is True
+        assert blocked.json()["company_setup"]["readable_file"] is False
+    finally:
+        get_settings.cache_clear()
 
 
 def test_group_rename_preserves_members_and_updates_chat_room(api):
@@ -596,6 +752,89 @@ def test_group_chat_follows_membership_encrypts_messages_and_rechecks_file_acces
         assert db.query(ChatMessage).filter_by(chat_id=chat_id).count() == 0
 
 
+def test_group_and_direct_chat_history_reports_more_pages_with_exclusive_cursors(api):
+    root, employee = api.h["root"], api.h["emp"]
+    group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "chat-pagination"}).json()["id"]
+    assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{api.ids['emp']}", headers=root).status_code == 200
+    assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{api.ids['boss']}", headers=root).status_code == 200
+    group_chat_id = next(room["id"] for room in api.client.get("/api/v1/chats", headers=employee).json()["chats"] if room["name"] == "chat-pagination")
+    direct_chat_id = api.client.post("/api/v1/chats/direct", headers=employee, json={"user_id": api.ids["boss"]}).json()["id"]
+
+    with api.session() as db:
+        for index in range(101):
+            group_message = ChatMessage(chat_id=group_chat_id, sender_id=api.ids["boss"], sender_username="boss", body_encrypted="")
+            db.add(group_message)
+            db.flush()
+            group_message.body = f"group message {index}"
+        for index in range(100):
+            direct_message = DirectChatMessage(chat_id=direct_chat_id, sender_id=api.ids["boss"], sender_username="boss", body_encrypted="")
+            db.add(direct_message)
+            db.flush()
+            direct_message.body = f"direct message {index}"
+        db.commit()
+
+    group_url = f"/api/v1/chats/{group_chat_id}/messages"
+    newest_page = api.client.get(f"{group_url}?limit=100", headers=employee).json()
+    assert len(newest_page["messages"]) == 100 and newest_page["has_more"] is True
+    assert [message["id"] for message in newest_page["messages"]] == list(range(2, 102))
+    oldest_page = api.client.get(f"{group_url}?before={newest_page['messages'][0]['id']}&limit=100", headers=employee).json()
+    assert [message["id"] for message in oldest_page["messages"]] == [1]
+    assert oldest_page["has_more"] is False
+
+    direct_page = api.client.get(f"/api/v1/chats/direct/{direct_chat_id}/messages?limit=100", headers=employee).json()
+    assert len(direct_page["messages"]) == 100 and direct_page["has_more"] is False
+
+
+def test_group_chat_message_owner_can_edit_and_tombstone_but_coworkers_cannot(api):
+    root, employee, coworker = api.h["root"], api.h["emp"], api.h["boss"]
+    group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "chat-mutations"}).json()["id"]
+    for user_id in (api.ids["emp"], api.ids["boss"]):
+        assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{user_id}", headers=root).status_code == 200
+    chat_id = next(room["id"] for room in api.client.get("/api/v1/chats", headers=employee).json()["chats"] if room["name"] == "chat-mutations")
+    grant = api.client.post(f"{ADMIN}/documents/{api.doc}/acl", headers=root, json={"user_id": api.ids["emp"], "effect": "allow"}).json()
+    sent = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee,
+                           json={"body": "Original text", "document_id": api.doc})
+    assert sent.status_code == 201 and sent.json()["is_own"] is True
+
+    edited = api.client.patch(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=employee, json={"body": "Corrected text"})
+    assert edited.status_code == 200 and edited.json()["body"] == "Corrected text"
+    assert edited.json()["id"] == sent.json()["id"] and edited.json()["edited_at"]
+    history = api.client.get(f"/api/v1/chats/{chat_id}/messages", headers=coworker).json()["messages"]
+    assert history[0]["body"] == "Corrected text" and history[0]["is_own"] is False
+    assert api.client.patch(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=coworker, json={"body": "Hijack"}).status_code == 404
+
+    deleted = api.client.delete(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=employee)
+    assert deleted.status_code == 200 and deleted.json()["deleted"] is True
+    assert deleted.json()["body"] == "" and deleted.json()["document"] is None
+    assert api.client.patch(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=employee, json={"body": "Revive"}).status_code == 404
+    assert api.client.delete(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=employee).status_code == 404
+    peer_view = api.client.get(f"/api/v1/chats/{chat_id}/messages", headers=coworker).json()["messages"][0]
+    assert peer_view["deleted"] is True and peer_view["body"] == "" and peer_view["document"] is None
+    with api.session() as db:
+        raw = db.execute(text("SELECT body, document_id, deleted_at FROM chat_messages WHERE id=:id"), {"id": sent.json()["id"]}).one()
+        assert raw.body.startswith("enc:v2:") and raw.document_id is None and raw.deleted_at is not None
+    assert api.client.delete(f"{ADMIN}/documents/{api.doc}/acl/{grant['id']}", headers=root).status_code == 200
+
+
+def test_direct_chat_message_mutations_are_owner_only_and_leave_unread_position(api):
+    root, employee, coworker = api.h["root"], api.h["emp"], api.h["boss"]
+    group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "direct-mutations"}).json()["id"]
+    for user_id in (api.ids["emp"], api.ids["boss"]):
+        assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{user_id}", headers=root).status_code == 200
+    chat_id = api.client.post("/api/v1/chats/direct", headers=employee, json={"user_id": api.ids["boss"]}).json()["id"]
+    sent = api.client.post(f"/api/v1/chats/direct/{chat_id}/messages", headers=employee, json={"body": "Direct message"}).json()
+    assert sent["is_own"] is True
+    assert api.client.patch(f"/api/v1/chats/direct/{chat_id}/messages/{sent['id']}", headers=coworker, json={"body": "No"}).status_code == 404
+    edited = api.client.patch(f"/api/v1/chats/direct/{chat_id}/messages/{sent['id']}", headers=employee, json={"body": "Edited direct"})
+    assert edited.status_code == 200 and edited.json()["body"] == "Edited direct"
+    assert api.client.post(f"/api/v1/chats/direct/{chat_id}/read", headers=coworker, json={"through_message_id": sent["id"]}).status_code == 200
+    incoming = api.client.post(f"/api/v1/chats/direct/{chat_id}/messages", headers=employee, json={"body": "Unread incoming"}).json()
+    assert api.client.delete(f"/api/v1/chats/direct/{chat_id}/messages/{incoming['id']}", headers=employee).status_code == 200
+    assert next(room["unread_count"] for room in api.client.get("/api/v1/chats", headers=coworker).json()["chats"] if room["kind"] == "direct" and room["id"] == chat_id) == 1
+    with api.session() as db:
+        assert db.query(DirectChatMessage).filter_by(id=incoming["id"], deleted_at=None).count() == 0
+
+
 def test_chat_refuses_requests_without_both_encryption_layers(api, monkeypatch):
     monkeypatch.setenv("CYBERSHADOW_SQLITE_ENCRYPTION_ENABLED", "0")
     get_settings.cache_clear()
@@ -637,6 +876,53 @@ def test_direct_chat_is_limited_to_current_shared_group_members(api):
     assert api.client.get(f"/api/v1/chats/direct/{chat_id}/messages", headers=coworker).status_code == 404
 
 
+def test_chat_unread_counts_sync_and_read_positions_are_access_checked(api):
+    root, employee, coworker, outsider = api.h["root"], api.h["emp"], api.h["boss"], api.h["root"]
+    group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "unread-team"}).json()["id"]
+    assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{api.ids['boss']}", headers=root).status_code == 200
+    chat_id = next(room["id"] for room in api.client.get("/api/v1/chats", headers=coworker).json()["chats"] if room["name"] == "unread-team")
+    old = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={"body": "Before joining"}).json()
+    provisioned = api.client.post(ADMIN + "/users", headers=root, json={
+        "username": "unread-new-user", "password": "welcome-password-123", "group_ids": [group_id],
+    })
+    assert provisioned.status_code == 200
+    new_login = api.client.post("/api/v1/auth/login", json={"username": "unread-new-user", "password": "welcome-password-123"}).json()
+    new_headers = {"Authorization": f"Bearer {new_login['access_token']}"}
+    assert next(room["unread_count"] for room in api.client.get("/api/v1/chats", headers=new_headers).json()["chats"] if room["id"] == chat_id) == 0
+    assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{api.ids['emp']}", headers=root).status_code == 200
+    assert next(room["unread_count"] for room in api.client.get("/api/v1/chats", headers=employee).json()["chats"] if room["id"] == chat_id) == 0
+
+    first = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={"body": "New message"}).json()
+    second = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={"body": "Another new message"}).json()
+    assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 2
+    summary = next(room for room in api.client.get("/api/v1/chats/unread", headers=employee).json()["chats"] if room["id"] == chat_id)
+    assert summary["last_message_id"] == second["id"]
+    assert summary["latest_unread_message_id"] == second["id"]
+    assert summary["latest_unread_sender"] == "boss"
+    assert "body" not in summary
+    api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={"body": "My own message"})
+    assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 2
+    assert api.client.post(f"/api/v1/chats/{chat_id}/read", headers=outsider, json={"through_message_id": second["id"]}).status_code == 404
+    assert api.client.post(f"/api/v1/chats/{chat_id}/read", headers=employee, json={"through_message_id": 999999}).status_code == 404
+    assert api.client.post(f"/api/v1/chats/{chat_id}/read", headers=employee, json={"through_message_id": first["id"]}).status_code == 200
+    assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 1
+    api.client.post(f"/api/v1/chats/{chat_id}/read", headers=employee, json={"through_message_id": second["id"]})
+    summary = next(room for room in api.client.get("/api/v1/chats/unread", headers=employee).json()["chats"] if room["id"] == chat_id)
+    assert summary["latest_unread_message_id"] is None
+    assert summary["latest_unread_sender"] is None
+    api.client.post(f"/api/v1/chats/{chat_id}/read", headers=employee, json={"through_message_id": first["id"]})
+    assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 0
+
+    direct_id = api.client.post("/api/v1/chats/direct", headers=employee, json={"user_id": api.ids["boss"]}).json()["id"]
+    direct_message = api.client.post(f"/api/v1/chats/direct/{direct_id}/messages", headers=coworker, json={"body": "Direct unread"}).json()
+    direct_summary = next(room for room in api.client.get("/api/v1/chats", headers=employee).json()["chats"] if room["kind"] == "direct" and room["id"] == direct_id)
+    assert direct_summary["unread_count"] == 1
+    assert direct_summary["latest_unread_message_id"] == direct_message["id"]
+    assert direct_summary["latest_unread_sender"] == "boss"
+    assert api.client.post(f"/api/v1/chats/direct/{direct_id}/read", headers=employee, json={"through_message_id": direct_message["id"]}).status_code == 200
+    assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 0
+
+
 # --- temporary tiers cap folder access; they never grant it (ADR-030) -----------------------------------------------
 
 def _temporary_user(api, name, tier):
@@ -664,7 +950,7 @@ def _library_folder(api, name, text, parent_id=None):
 
 @pytest.mark.parametrize("tier", ["intern", "manager"])
 def test_temporary_account_without_a_folder_grant_sees_nothing(api, monkeypatch, tier):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     folder_id, document_id = _library_folder(api, "payroll", "Confidential payroll tier marker.")
     _, headers = _temporary_user(api, f"temp-{tier}", tier)
 
@@ -686,7 +972,7 @@ def test_temporary_account_without_a_folder_grant_sees_nothing(api, monkeypatch,
     ("manager", "manager", (True, True, True)),
 ])
 def test_temporary_tier_caps_but_never_raises_a_folder_grant(api, monkeypatch, tier, granted, expected):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     folder_id, _ = _library_folder(api, "tiered", "Tiered folder marker.")
     user_id, _ = _temporary_user(api, f"temp-{tier}-{granted}", tier)
     with api.session() as db:
@@ -698,7 +984,7 @@ def test_temporary_tier_caps_but_never_raises_a_folder_grant(api, monkeypatch, t
 
 
 def test_explicit_deny_still_blocks_a_granted_temporary_account(api, monkeypatch):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     parent_id, parent_doc = _library_folder(api, "granted-parent", "Parent folder marker.")
     child_id, child_doc = _library_folder(api, "denied-child", "Child folder marker.", parent_id=parent_id)
     user_id, headers = _temporary_user(api, "temp-denied", "freelancer")
@@ -711,7 +997,7 @@ def test_explicit_deny_still_blocks_a_granted_temporary_account(api, monkeypatch
 
 
 def test_temporary_manager_cannot_change_acls_on_folders_it_was_not_granted(api, monkeypatch):
-    _company_workspace(monkeypatch)
+    _company_workspace(monkeypatch, api)
     folder_id, _ = _library_folder(api, "restricted", "Restricted folder marker.")
     _, headers = _temporary_user(api, "temp-acl-manager", "manager")
     acl_url = f"{ADMIN}/folders/{folder_id}/acl"

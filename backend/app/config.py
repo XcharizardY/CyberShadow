@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # The absolute cap stops renewal (and therefore a stolen cookie) after four hours of wall-clock time.
     access_token_minutes: int = 60
     access_token_absolute_minutes: int = 240
-    # The browser session is an HttpOnly cookie, so page scripts and localStorage never hold a bearer token.
+    # The desktop renderer uses an HttpOnly cookie, so UI scripts never hold a bearer token.
     session_cookie_name: str = "cybershadow_session"
     # None means: Secure outside LOCAL mode, plain HTTP allowed on loopback for development. Override deliberately.
     session_cookie_secure: bool | None = None
@@ -61,7 +61,6 @@ class Settings(BaseSettings):
     trusted_proxies: str = ""
     # Lifetime of the scoped, read-only tokens issued for the MCP server (POST /api/v1/auth/mcp-token).
     mcp_token_minutes: int = 60
-    cors_origins: str = "http://localhost:5173"
     # External sign-in is Company-only. Provider secrets are configured by the installation operator.
     public_url: str = ""
     google_client_id: str = ""

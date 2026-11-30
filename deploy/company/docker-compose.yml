@@ -1,0 +1,71 @@
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/company/Dockerfile
+    env_file: .env.company
+    environment:
+      CYBERSHADOW_MODE: ON_PREMISES
+      CYBERSHADOW_WORKSPACE_TYPE: COMPANY
+      CYBERSHADOW_PUBLIC_URL: https://${CYBERSHADOW_DOMAIN:?Set CYBERSHADOW_DOMAIN in .env.company}
+      CYBERSHADOW_JWT_SECRET: ${CYBERSHADOW_JWT_SECRET:?Generate a unique JWT secret}
+      CYBERSHADOW_AGENT_APPROVAL_SECRET: ${CYBERSHADOW_AGENT_APPROVAL_SECRET:?Generate a separate agent approval secret}
+      CYBERSHADOW_STORAGE_ENCRYPTION_ENABLED: "1"
+      CYBERSHADOW_STORAGE_ENCRYPTION_SECRET: ${CYBERSHADOW_STORAGE_ENCRYPTION_SECRET:?Generate a separate storage encryption secret}
+      CYBERSHADOW_SQLITE_ENCRYPTION_ENABLED: "1"
+      CYBERSHADOW_SQLITE_ENCRYPTION_SECRET: ${CYBERSHADOW_SQLITE_ENCRYPTION_SECRET:?Generate a separate database encryption secret}
+      CYBERSHADOW_DATABASE_URL: sqlite:////app/data/cybershadow.db
+      CYBERSHADOW_SQLITE_WAL_ENABLED: "1"
+      CYBERSHADOW_OLLAMA_URL: http://ollama:11434
+      CYBERSHADOW_ALLOWED_MODEL_HOSTS: ollama
+      CYBERSHADOW_COMPANY_SIGNUP_ENABLED: "0"
+      CYBERSHADOW_TRUSTED_PROXIES: 172.31.255.3/32
+      CYBERSHADOW_BOOTSTRAP_ADMIN_USERNAME: ${CYBERSHADOW_BOOTSTRAP_ADMIN_USERNAME:?Set the first admin username}
+      CYBERSHADOW_BOOTSTRAP_ADMIN_PASSWORD: ${CYBERSHADOW_BOOTSTRAP_ADMIN_PASSWORD:?Set a unique first admin password}
+    volumes:
+      - company-data:/app/data
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    networks:
+      company:
+        ipv4_address: 172.31.255.2
+
+  ollama:
+    image: ollama/ollama:0.40.18
+    volumes:
+      - model-data:/root/.ollama
+    restart: unless-stopped
+    networks: [company]
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    environment:
+      CYBERSHADOW_DOMAIN: ${CYBERSHADOW_DOMAIN:?Set CYBERSHADOW_DOMAIN in .env.company}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      company:
+        ipv4_address: 172.31.255.3
+
+volumes:
+  company-data:
+  model-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  company:
+    ipam:
+      config:
+        - subnet: 172.31.255.0/24

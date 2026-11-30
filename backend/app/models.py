@@ -3,7 +3,7 @@
 import base64
 import binascii
 from datetime import date, datetime
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, String, Table, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 from .storage_crypto import decrypt_text, encrypt_text
@@ -69,6 +69,25 @@ class Group(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
     users: Mapped[list[User]] = relationship(secondary="user_groups", back_populates="groups")
+
+
+class CompanyInvitation(Base):
+    __tablename__ = "company_invitations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(80), index=True)
+    token_digest: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    redeemed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    groups: Mapped[list[Group]] = relationship(secondary="company_invitation_groups")
+
+
+class CompanyInvitationGroup(Base):
+    __tablename__ = "company_invitation_groups"
+    invitation_id: Mapped[int] = mapped_column(ForeignKey("company_invitations.id", ondelete="CASCADE"), primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), primary_key=True)
 
 
 class UserGroup(Base):
@@ -153,6 +172,8 @@ class ChatMessage(Base):
     body_encrypted: Mapped[str] = mapped_column("body", Text)
     document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     @property
     def body(self) -> str:
@@ -163,6 +184,13 @@ class ChatMessage(Base):
     def body(self, value: str) -> None:
         binding = _chat_row_binding(self.chat_id, self.id, "ChatMessage")
         self.body_encrypted = encrypt_text(value, CHAT_MESSAGE_BODY_DOMAIN, binding) or ""
+
+
+class GroupChatReadState(Base):
+    __tablename__ = "group_chat_read_states"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("group_chats.id", ondelete="CASCADE"), primary_key=True)
+    last_read_message_id: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class DirectChat(Base):
@@ -185,6 +213,8 @@ class DirectChatMessage(Base):
     body_encrypted: Mapped[str] = mapped_column("body", Text)
     document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     @property
     def body(self) -> str:
@@ -195,6 +225,13 @@ class DirectChatMessage(Base):
     def body(self, value: str) -> None:
         binding = _chat_row_binding(self.chat_id, self.id, "DirectChatMessage")
         self.body_encrypted = encrypt_text(value, DIRECT_CHAT_MESSAGE_BODY_DOMAIN, binding) or ""
+
+
+class DirectChatReadState(Base):
+    __tablename__ = "direct_chat_read_states"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    chat_id: Mapped[int] = mapped_column(ForeignKey("direct_chats.id", ondelete="CASCADE"), primary_key=True)
+    last_read_message_id: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class Chunk(Base):

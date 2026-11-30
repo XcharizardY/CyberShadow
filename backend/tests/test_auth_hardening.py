@@ -1,6 +1,8 @@
 """Regression tests for the authentication/ingestion hardening pass."""
 import os
 import time
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 os.environ.setdefault("CYBERSHADOW_DATABASE_URL", "sqlite:///:memory:")
@@ -18,7 +20,7 @@ from app.db import Base, enable_sqlite_foreign_keys, get_db
 from app.ingestion import extract_text
 from app.main import app, rate_windows
 from app.migrations import apply_migrations
-from app.models import Chunk, User
+from app.models import AuditEvent, Chunk, User
 from app.security import hash_password, token_for, verify_password
 from app.services.login_throttle import LoginThrottle
 from sqlalchemy.exc import IntegrityError
@@ -155,8 +157,40 @@ def test_external_sign_in_is_hidden_for_personal_workspace(api):
     response = api.client.get("/api/v1/auth/providers").json()
     assert response["providers"] == []
     assert response["account_setup_available"] is False  # the fixture already provisioned accounts
+    assert response["company_signup_available"] is False
     assert response["workspace_type"] == "PERSONAL"
     assert api.client.get("/api/v1/auth/oidc/google/start", follow_redirects=False).status_code == 404
+    assert api.client.post("/api/v1/auth/signup", json={
+        "username": "company-only", "password": "a-unique-company-password-2026",
+    }).status_code == 404
+
+
+def test_desktop_company_setup_requires_admin_and_persists_the_workspace_type(api, monkeypatch, tmp_path):
+    from sqlalchemy.orm import Session
+
+    monkeypatch.setenv("CYBERSHADOW_MODE", "LOCAL")
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "PERSONAL")
+    monkeypatch.setenv("CYBERSHADOW_DESKTOP_STARTUP_TOKEN", "test-startup-token")
+    monkeypatch.setenv("CYBERSHADOW_DESKTOP_WORKSPACE_FILE", str(tmp_path / "workspace-type"))
+    get_settings.cache_clear()
+
+    forbidden = api.client.post("/api/v1/workspace/company-setup", headers={"Authorization": f"Bearer {api.token}"})
+    assert forbidden.status_code == 403
+
+    setup = api.client.post("/api/v1/workspace/company-setup", headers={"Authorization": f"Bearer {api.admin_token}"})
+    assert setup.status_code == 200
+    assert setup.json() == {"workspace_type": "COMPANY"}
+    assert (tmp_path / "workspace-type").read_text(encoding="ascii").strip() == "COMPANY"
+    assert api.client.get("/api/v1/system/status", headers={"Authorization": f"Bearer {api.admin_token}"}).json()["workspace_type"] == "COMPANY"
+    assert api.client.get("/api/v1/auth/providers").json()["company_signup_available"] is False
+
+    with Session(bind=api.engine) as db:
+        assert db.query(AuditEvent).filter_by(
+            actor="admin", action="company_workspace_setup", outcome="success",
+        ).count() == 1
+
+    again = api.client.post("/api/v1/workspace/company-setup", headers={"Authorization": f"Bearer {api.admin_token}"})
+    assert again.status_code == 409
 
 
 def test_empty_personal_workspace_can_create_one_initial_owner_account(api, monkeypatch):
@@ -192,6 +226,55 @@ def test_company_workspace_cannot_use_public_initial_account_setup(api, monkeypa
     }).status_code == 404
 
 
+def test_company_signup_stays_disabled_even_when_legacy_setting_is_enabled(api, monkeypatch):
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    monkeypatch.setenv("CYBERSHADOW_COMPANY_SIGNUP_ENABLED", "1")
+    get_settings.cache_clear()
+    api.client.headers["Origin"] = "cybershadow://app"
+    providers = api.client.get("/api/v1/auth/providers").json()
+    assert providers["company_signup_available"] is False
+    assert providers["account_setup_available"] is False
+
+    created = api.client.post("/api/v1/auth/signup", json={
+        "username": "new-company-member", "password": "a-unique-company-password-2026",
+    })
+    assert created.status_code == 404
+    assert api.client.get("/api/v1/auth/me").status_code == 401
+
+    admin = {"Authorization": f"Bearer {api.admin_token}", "Origin": "cybershadow://app"}
+    direct = api.client.post("/api/v1/admin/users", headers=admin, json={
+        "username": "direct-company-member", "password": "a-unique-company-password-2026", "role": "employee",
+    })
+    assert direct.status_code == 403
+
+
+def test_company_signup_is_unavailable_until_an_active_admin_exists(api, monkeypatch):
+    from sqlalchemy.orm import Session
+
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    monkeypatch.setenv("CYBERSHADOW_COMPANY_SIGNUP_ENABLED", "1")
+    get_settings.cache_clear()
+    with Session(bind=api.engine) as db:
+        db.query(User).filter_by(username="admin").one().active = False
+        db.commit()
+
+    assert api.client.get("/api/v1/auth/providers").json()["company_signup_available"] is False
+    assert api.client.post("/api/v1/auth/signup", json={
+        "username": "no-admin", "password": "a-unique-company-password-2026",
+    }).status_code == 404
+
+
+def test_public_company_signup_is_disabled_by_default(api, monkeypatch):
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "COMPANY")
+    monkeypatch.delenv("CYBERSHADOW_COMPANY_SIGNUP_ENABLED", raising=False)
+    get_settings.cache_clear()
+
+    assert api.client.get("/api/v1/auth/providers").json()["company_signup_available"] is False
+    assert api.client.post("/api/v1/auth/signup", json={
+        "username": "uninvited", "password": "a-unique-company-password-2026",
+    }).status_code == 404
+
+
 def test_google_oidc_links_only_a_provisioned_verified_email(api, monkeypatch, caplog):
     import base64
     import httpx
@@ -209,10 +292,13 @@ def test_google_oidc_links_only_a_provisioned_verified_email(api, monkeypatch, c
     get_settings.cache_clear()
     admin_login = api.client.post("/api/v1/auth/login", json={"username": "admin", "password": PASSWORD})
     assert admin_login.status_code == 200
-    created = api.client.post("/api/v1/admin/users", headers={"Authorization": f"Bearer {admin_login.json()['access_token']}"}, json={
-        "username": "sso-member", "password": "a-secure-password-123", "email": "member@example.test", "role": "employee",
-    })
-    assert created.status_code == 200
+    with Session(bind=api.engine) as db:
+        sso_member = User(username="sso-member", password_hash=hash_password("a-secure-password-123"),
+                          email="member@example.test", role="employee")
+        db.add(sso_member)
+        db.flush()
+        sso_member_id = sso_member.id
+        db.commit()
     api.client.cookies.clear()
 
     start = api.client.get("/api/v1/auth/oidc/google/start", follow_redirects=False)
@@ -261,7 +347,7 @@ def test_google_oidc_links_only_a_provisioned_verified_email(api, monkeypatch, c
     assert api.client.get("/api/v1/auth/me").json()["username"] == "sso-member"
     with Session(bind=api.engine) as db:
         linked = db.query(UserIdentity).filter_by(provider="google", subject="google-subject-1").one()
-        assert linked.user_id == created.json()["id"]
+        assert linked.user_id == sso_member_id
 
 
 # --- failed-login throttle -------------------------------------------------------------------------------------
@@ -310,6 +396,32 @@ def test_repeated_wrong_passwords_lock_the_account_for_that_client(api):
     assert blocked.status_code == 429 and int(blocked.headers["Retry-After"]) > 0
     assert login(api, "active").status_code == 429  # even the right password waits out the lockout
     assert login(api, "inactive").status_code == 401  # other accounts are unaffected (and this one is simply inactive)
+
+
+def test_parallel_wrong_passwords_cannot_bypass_the_login_failure_limit():
+    throttle = LoginThrottle(clock=lambda: 100.0)
+    limit = get_settings().login_max_failures
+    count = limit + 3
+    keys = ("account|127.0.0.1|active", "ip|127.0.0.1")
+    limits = ((keys[0], limit), (keys[1], get_settings().login_ip_max_failures))
+    all_started = threading.Barrier(count)
+    admitted = threading.Barrier(limit)
+
+    def attempt(_index):
+        all_started.wait(timeout=10)
+        wait = throttle.begin_attempt(limits, 300)
+        if wait:
+            return 429
+        admitted.wait(timeout=10)  # keep every admitted guess in-flight until the full limit is reserved
+        throttle.finish_attempt(keys, 300, failed=True)
+        return 401
+
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        statuses = list(pool.map(attempt, range(count)))
+
+    assert statuses.count(401) == limit
+    assert statuses.count(429) == count - limit
+    assert throttle.begin_attempt(limits, 300) > 0  # completed failures continue to lock out later attempts
 
 
 def test_a_successful_login_resets_the_failure_count(api):

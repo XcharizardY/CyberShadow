@@ -1,6 +1,6 @@
 # Windows desktop app
 
-The Windows desktop build wraps the existing React interface and FastAPI service in Electron. Electron opens a sandboxed window to a randomly selected `127.0.0.1` port; it does not publish an API port to the LAN. A one-time startup token ensures the window only opens after the child service responds. The app stores its database under `%APPDATA%\CyberShadow` and protects its local session-signing key with Windows-backed Electron safe storage.
+The Windows desktop build bundles the React interface in Electron. A Personal workspace starts a local FastAPI service on a randomly selected `127.0.0.1` port and stores its database under `%APPDATA%\CyberShadow`. A Company workspace keeps the interface in the installed app and connects to a central HTTPS API; all Company accounts, files, and chat live on that server. The Company server does not host an app website.
 
 ## Build prerequisites
 
@@ -14,7 +14,9 @@ From `frontend/`, run `npm run desktop:package`. This first downloads the offici
 
 For local development, `npm run desktop:dev` starts Electron and the Python service from the checkout. The local API dependencies must already be installed and the command uses `CYBERSHADOW_PYTHON` or `python`.
 
-The first run of a Personal app shows **Create your Personal account** while its database is empty. That creates the single owner account. Later sign-ins accept either the username or an administrator-provisioned email address. The current desktop build is Personal mode; Company workspaces continue to use the company deployment and its administrator-provisioned accounts.
+On a new installation, choose **Use Personal workspace on this computer** to create a local Personal account, or enter the HTTPS address your company administrator shared. In an existing installation, choose **Workspace → Connect to a Company server…**. The app shows the Connect, Sign in, and Ready steps and checks that the server identifies as a Company workspace before saving its address. If the check fails, the address remains available to correct and retry. Each employee signs in with a username and password created by the Company administrator; account recovery also goes through the administrator. Public Company self-sign-up is disabled by default. After successful sign-in, the app opens the workspace. Choose **Workspace → Use local workspace on this computer** to return to that installation's Personal data.
+
+For a shared server, follow [Shared Company workspace](company-server.md). The app itself does not expose a LAN port. Company sign-in uses a secure HttpOnly cookie between the desktop app and the HTTPS API, with a fixed app-origin allowlist and origin checks on cookie-authenticated writes. The API does not enable interactive web docs or serve the React interface.
 
 ## Limits
 

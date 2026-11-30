@@ -89,7 +89,7 @@ def iter_text_files(root: Path):
     if (root / ".git").exists():
         result = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", check=False)
         for rel in result.stdout.split("\0"):
-            if not rel or rel == SELF:
+            if not rel or rel == SELF or not (root / rel).is_file():
                 continue
             name = Path(rel).name
             if Path(rel).suffix in TEXT_SUFFIXES or name in TEXT_NAMES:

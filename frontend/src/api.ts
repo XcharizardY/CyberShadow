@@ -1,4 +1,4 @@
-// Typed API boundary: centralizes same-origin requests, session credentials, and response shapes.
+// Typed API boundary: centralizes the selected workspace API, session credentials, and response shapes.
 import type {
   SecurityAdminStatus,
   SecurityAskRequest,
@@ -29,13 +29,9 @@ import type {
   FirewallStatus,
 } from './firewallTypes';
 
-const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-
-// Production deployments serve the UI and API behind the same TLS origin. Keep the explicit
-// localhost API for Vite development, where the UI and backend run on separate ports.
-// Keep browser and API requests on one origin: this preserves the HttpOnly SameSite session cookie
-// in development, the packaged desktop app, and the production reverse proxy.
-export const API: string = (env?.VITE_API_URL || '').replace(/\/+$/, '');
+// The desktop shell serves the UI from its bundled app:// origin and talks to either local or Company API.
+const configuredApiOrigin = document.querySelector<HTMLMetaElement>('meta[name="cybershadow-api-origin"]')?.content || '';
+export const API = configuredApiOrigin.startsWith('__CYBERSHADOW_') ? window.location.origin : configuredApiOrigin;
 
 export type Citation = {
   document_id: number;
@@ -112,7 +108,7 @@ function errorMessage(detail: unknown, fallback: string): string {
 export function call(path: string, options: RequestInit = {}) {
   return fetch(API + path, {
     ...options,
-    // The session is an HttpOnly cookie: the browser attaches it automatically and page scripts never see the JWT.
+    // The session is an HttpOnly cookie: the app renderer attaches it automatically and scripts never see the JWT.
     credentials: 'include',
   }).then(async (r) => {
     const body = await r.json().catch(() => ({}));

@@ -90,6 +90,50 @@
   font-size: 13.5px;
 }
 
+.company-setup-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.company-setup-progress li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.company-setup-progress li[aria-current="step"] {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+.company-setup-progress li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.company-setup-progress li[data-complete="true"] > span:first-child {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.company-setup-progress li[aria-current="step"] > span:first-child {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
 .login-fields {
   gap: 16px;
 }

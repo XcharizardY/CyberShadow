@@ -1,0 +1,39 @@
+.unread-badge {
+  display: inline-flex;
+  flex: 0 0 auto !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.chat-room .unread-badge {
+  color: #fff;
+  overflow: visible;
+}
+
+.chat-history-control {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-nav-item { position: relative; }
+
+.mobile-nav-item .unread-badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 27px);
+  min-width: 16px;
+  height: 16px;
+  font-size: 9px;
+}

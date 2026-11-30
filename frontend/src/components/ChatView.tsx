@@ -1,9 +1,9 @@
 // Shared conversation list, message history, and chat composer.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { call, type Doc, type ViewerTarget } from '../api';
 import { Icon } from '../icons';
 
-type ChatRoom = { id: number; kind: 'group' | 'direct'; name: string };
+type ChatRoom = { id: number; kind: 'group' | 'direct'; name: string; unread_count: number };
 type ChatPerson = { id: number; username: string };
 const roomKey = (room: ChatRoom) => `${room.kind}:${room.id}`;
 type ChatMessage = {
@@ -12,21 +12,37 @@ type ChatMessage = {
   body: string;
   sent_at: string;
   document: { id: number; filename: string } | null;
+  edited_at: string | null;
+  deleted: boolean;
+  is_own: boolean;
 };
+type ChatHistoryPage = { messages: ChatMessage[]; has_more: boolean };
+
+function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, message);
+  return [...byId.values()].sort((first, second) => first.id - second.id);
+}
 
 type Props = {
   docs: Doc[];
   currentUsername: string;
   onOpenDoc: (target: ViewerTarget) => void;
+  requestedRoomKey?: string | null;
+  onRoomRequestHandled?: () => void;
 };
 
-export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
+export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, onRoomRequestHandled }: Props) {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [people, setPeople] = useState<ChatPerson[]>([]);
   const [contactId, setContactId] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [body, setBody] = useState('');
+  const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState('');
   const [documentId, setDocumentId] = useState('');
   const [error, setError] = useState('');
   const [encryptionReady, setEncryptionReady] = useState(false);
@@ -36,8 +52,20 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const readThroughRef = useRef(new Map<string, number>());
+  const activeKeyRef = useRef(activeKey);
+  const historyInitializedRef = useRef(false);
+  const loadingOlderRef = useRef<string | null>(null);
+  const pendingScrollHeightRef = useRef<number | null>(null);
 
   const active = rooms.find((room) => roomKey(room) === activeKey);
+  activeKeyRef.current = activeKey;
+
+  useEffect(() => {
+    if (!requestedRoomKey || loading) return;
+    if (rooms.some((room) => roomKey(room) === requestedRoomKey)) setActiveKey(requestedRoomKey);
+    onRoomRequestHandled?.();
+  }, [requestedRoomKey, loading, rooms, onRoomRequestHandled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,17 +89,60 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!active) { setMessages([]); return; }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const result: any = await call('/api/v1/chats');
+        if (!cancelled) setRooms(result.chats);
+      } catch { /* Message polling reports access loss; transient count failures keep the last value. */ }
+      if (!cancelled) timer = setTimeout(refresh, 5000);
+    };
+    timer = setTimeout(refresh, 5000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, []);
+
+  useEffect(() => {
+    if (!active) {
+      historyInitializedRef.current = false;
+      pendingScrollHeightRef.current = null;
+      setHasOlder(false);
+      setLoadingOlder(false);
+      setMessages([]);
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const selected = active;
     stickToBottomRef.current = true;
+    historyInitializedRef.current = false;
+    loadingOlderRef.current = null;
+    pendingScrollHeightRef.current = null;
+    setHasOlder(false);
+    setLoadingOlder(false);
     setMessages([]);
+    setEditingMessageId(null);
+    setEditDraft('');
     const poll = async () => {
       try {
         const base = selected.kind === 'direct' ? `/api/v1/chats/direct/${selected.id}/messages` : `/api/v1/chats/${selected.id}/messages`;
-        const result: any = await call(`${base}?limit=100`);
-        if (!cancelled) { setMessages(result.messages); setError(''); }
+        const result: ChatHistoryPage = await call(`${base}?limit=100`);
+        if (!cancelled) {
+          setMessages((current) => mergeMessages(current, result.messages));
+          if (!historyInitializedRef.current) {
+            historyInitializedRef.current = true;
+            setHasOlder(result.has_more);
+          }
+          setError('');
+          const newest = result.messages.reduce((max: number, item: ChatMessage) => Math.max(max, item.id), 0);
+          const key = roomKey(selected);
+          if (newest && newest > (readThroughRef.current.get(key) || 0) && document.visibilityState === 'visible' && document.hasFocus()) {
+            const readPath = selected.kind === 'direct' ? `/api/v1/chats/direct/${selected.id}/read` : `/api/v1/chats/${selected.id}/read`;
+            await call(readPath, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ through_message_id: newest }) });
+            readThroughRef.current.set(key, newest);
+            setRooms((current) => current.map((room) => roomKey(room) === key ? { ...room, unread_count: 0 } : room));
+          }
+        }
       } catch (e: any) {
         if (!cancelled) {
           if (e?.status === 404) {
@@ -88,10 +159,44 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [active?.id, active?.kind]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = listRef.current;
-    if (node && stickToBottomRef.current) node.scrollTop = node.scrollHeight;
+    if (!node) return;
+    if (pendingScrollHeightRef.current !== null) {
+      node.scrollTop += node.scrollHeight - pendingScrollHeightRef.current;
+      pendingScrollHeightRef.current = null;
+    } else if (stickToBottomRef.current) {
+      node.scrollTop = node.scrollHeight;
+    }
   }, [messages]);
+
+  const loadOlderMessages = async () => {
+    if (!active || !hasOlder || loadingOlderRef.current === roomKey(active) || messages.length === 0) return;
+    const selected = active;
+    const selectedKey = roomKey(selected);
+    const oldestId = messages[0].id;
+    const base = selected.kind === 'direct' ? `/api/v1/chats/direct/${selected.id}/messages` : `/api/v1/chats/${selected.id}/messages`;
+    loadingOlderRef.current = selectedKey;
+    setLoadingOlder(true);
+    setError('');
+    try {
+      const result: ChatHistoryPage = await call(`${base}?before=${oldestId}&limit=100`);
+      if (activeKeyRef.current !== selectedKey) return;
+      pendingScrollHeightRef.current = listRef.current?.scrollHeight ?? 0;
+      setMessages((current) => mergeMessages(current, result.messages));
+      setHasOlder(result.has_more);
+    } catch (e: any) {
+      if (activeKeyRef.current !== selectedKey) return;
+      if (e?.status === 404) {
+        setRooms((current) => current.filter((room) => roomKey(room) !== selectedKey));
+        setActiveKey((current) => current === selectedKey ? null : current);
+      }
+      setError(e.message || 'Could not load older messages.');
+    } finally {
+      if (loadingOlderRef.current === selectedKey) loadingOlderRef.current = null;
+      if (activeKeyRef.current === selectedKey) setLoadingOlder(false);
+    }
+  };
 
   const submitMessage = async () => {
     if (!active || sending || (!body.trim() && !documentId)) return;
@@ -112,6 +217,44 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
       setError(e.message || 'Message could not be sent.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const saveEdit = async () => {
+    if (!active || editingMessageId === null || !editDraft.trim()) return;
+    const selectedKey = roomKey(active);
+    setError('');
+    const base = active.kind === 'direct' ? `/api/v1/chats/direct/${active.id}/messages` : `/api/v1/chats/${active.id}/messages`;
+    try {
+      const updated: ChatMessage = await call(`${base}/${editingMessageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: editDraft }),
+      });
+      if (activeKeyRef.current !== selectedKey) return;
+      setMessages((current) => current.map((message) => message.id === updated.id ? updated : message));
+      setEditingMessageId(null);
+      setEditDraft('');
+    } catch (e: any) {
+      setError(e.message || 'Message could not be edited.');
+    }
+  };
+
+  const deleteMessage = async (message: ChatMessage) => {
+    if (!active || !window.confirm('Delete this message for everyone in this chat?')) return;
+    const selectedKey = roomKey(active);
+    setError('');
+    const base = active.kind === 'direct' ? `/api/v1/chats/direct/${active.id}/messages` : `/api/v1/chats/${active.id}/messages`;
+    try {
+      const deleted: ChatMessage = await call(`${base}/${message.id}`, { method: 'DELETE' });
+      if (activeKeyRef.current !== selectedKey) return;
+      setMessages((current) => current.map((item) => item.id === deleted.id ? deleted : item));
+      if (editingMessageId === message.id) {
+        setEditingMessageId(null);
+        setEditDraft('');
+      }
+    } catch (e: any) {
+      setError(e.message || 'Message could not be deleted.');
     }
   };
 
@@ -235,6 +378,7 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
             >
               <Icon name="Chat" size={16} />
               <span>{room.kind === 'direct' ? room.name : `# ${room.name}`}</span>
+              {room.unread_count > 0 && <span className="unread-badge" aria-label={`${room.unread_count} unread messages`}>{room.unread_count > 99 ? '99+' : room.unread_count}</span>}
             </button>
           ))}
         </aside>
@@ -251,6 +395,14 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
               </p>
             </div>
           </header>
+
+          {active && hasOlder && (
+            <div className="chat-history-control">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void loadOlderMessages()} disabled={loadingOlder}>
+                {loadingOlder ? 'Loading older messages…' : 'Load older'}
+              </button>
+            </div>
+          )}
 
           <div
             className="chat-messages"
@@ -276,7 +428,7 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
               <p className="chat-empty">No messages yet. Start the conversation.</p>
             ) : null}
             {messages.map((message) => (
-              <article className={'chat-message' + (message.sender === currentUsername ? ' is-own' : '')} key={message.id}>
+              <article className={'chat-message' + (message.is_own || message.sender === currentUsername ? ' is-own' : '')} key={message.id}>
                 <div className="chat-message-meta">
                   <strong>{message.sender}</strong>
                   <time dateTime={message.sent_at}>
@@ -287,12 +439,33 @@ export function ChatView({ docs, currentUsername, onOpenDoc }: Props) {
                       minute: '2-digit',
                     })}
                   </time>
+                  {message.edited_at && !message.deleted && <span className="chat-edited-label">edited</span>}
                 </div>
-                {message.body && <p>{message.body}</p>}
-                {message.document && (
-                  <button type="button" className="chat-file-link" onClick={() => onOpenDoc({ id: message.document!.id, filename: message.document!.filename })}>
-                    <Icon name="Documents" size={15} /> {message.document.filename}
-                  </button>
+                {message.deleted ? (
+                  <p className="chat-deleted-message">Message deleted</p>
+                ) : editingMessageId === message.id ? (
+                  <div className="chat-message-edit">
+                    <textarea aria-label="Edit message" maxLength={4000} rows={3} value={editDraft} onChange={(event) => setEditDraft(event.target.value)} />
+                    <div className="chat-message-actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditingMessageId(null); setEditDraft(''); }}>Cancel</button>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={saveEdit} disabled={!editDraft.trim()}>Save</button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {message.body && <p>{message.body}</p>}
+                    {message.document && (
+                      <button type="button" className="chat-file-link" onClick={() => onOpenDoc({ id: message.document!.id, filename: message.document!.filename })}>
+                        <Icon name="Documents" size={15} /> {message.document.filename}
+                      </button>
+                    )}
+                    {message.is_own && (
+                      <div className="chat-message-actions">
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditingMessageId(message.id); setEditDraft(message.body); }}>Edit</button>
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void deleteMessage(message)}>Delete</button>
+                      </div>
+                    )}
+                  </>
                 )}
               </article>
             ))}
