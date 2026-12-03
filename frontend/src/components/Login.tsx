@@ -62,13 +62,13 @@ export function Login({ onLogin }: { onLogin: () => void }) {
       : 'Private knowledge manual';
   const companySetup = workspaceType === 'COMPANY' || API.startsWith('https://');
   const workspaceSummary = workspaceType === 'PERSONAL'
-    ? 'Ask your local assistant about files in this workspace. Personal mode has no web tools and keeps AI requests on this machine.'
+    ? 'Ask your local assistant about files in this workspace. Personal mode keeps AI requests on this machine.'
     : companySetup
       ? 'Your Company workspace is shared with your team. Your account only opens the files your role allows.'
       : 'Search the documents your role already permits. Every answer cites the passage it came from, so you can check the reasoning instead of guessing.';
   const privacySummary = workspaceType === 'PERSONAL'
-    ? 'No third-party scripts or tracking. Personal mode uses its local AI service and keeps web access off.'
-    : 'No third-party scripts or tracking. Cloud AI and web access stay off unless your deployment enables them.';
+    ? 'No third-party scripts or tracking. Personal mode uses its local AI service and the assistant has no web tools.'
+    : 'No third-party scripts or tracking. Cloud AI stays off unless your deployment enables it, and the assistant has no web tools.';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,7 +192,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
             {redeemingInvitation ? <>
               <div className="field">
                 <label htmlFor="invitation-code">Invitation code</label>
-                <input id="invitation-code" autoComplete="one-time-code" value={invitationCode} onChange={(e) => setInvitationCode(e.target.value.trim())} minLength={43} maxLength={43} pattern="[A-Za-z0-9_-]{43}" required />
+                <input id="invitation-code" autoComplete="one-time-code" value={invitationCode} onChange={(e) => setInvitationCode(e.target.value.trim())} minLength={43} maxLength={43} pattern="[A-Za-z0-9_\-]{43}" required />
               </div>
               <div className="field">
                 <label htmlFor="invitation-password">Choose password</label>
@@ -208,7 +208,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   maxLength={creatingAccountForm ? 80 : 320}
-                  pattern={creatingAccountForm ? '[A-Za-z0-9_.-]{3,80}' : undefined}
+                  pattern={creatingAccountForm ? '[A-Za-z0-9_.\\-]{3,80}' : undefined}
                   required
                 />
                 {creatingAccountForm && <small>Use 3–80 letters, numbers, periods, underscores, or hyphens.</small>}

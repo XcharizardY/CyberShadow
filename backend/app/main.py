@@ -48,7 +48,6 @@ from .services.security_feedback import prune_security_history
 from .services.agent import AgentContext, run_agent
 from .services.tools import TOOLS, ToolError, validate_arguments, verify_action
 from .services.user_files import delete_file as delete_user_file, get_file as get_user_file, list_files as list_user_files, save_file as save_user_file
-from .services.web import WebError, audit_host, fetch_page, search_web as search_public_web
 
 
 logger = logging.getLogger("cybershadow.app")
@@ -548,9 +547,8 @@ def file_summary(row) -> dict:
 @app.get("/api/v1/agent/tools")
 def agent_tools(user: User = Depends(current_user)):
     settings = get_settings()
-    web_enabled = settings.effective_workspace_type == WorkspaceType.COMPANY and settings.agent_tools_enabled and settings.web_tool_enabled
-    tools = [t for t in TOOLS.values() if (not t.requires_web or web_enabled) and (not t.writes or user.temporary_role is None)]
-    return {"enabled": settings.agent_tools_enabled, "web_enabled": web_enabled, "tools": [{"name": t.name, "description": t.description, "writes": t.writes} for t in tools]}
+    tools = [t for t in TOOLS.values() if not t.writes or user.temporary_role is None]
+    return {"enabled": settings.agent_tools_enabled, "tools": [{"name": t.name, "description": t.description, "writes": t.writes} for t in tools]}
 
 
 @app.post("/api/v1/agent")
@@ -570,27 +568,8 @@ def run_assistant(payload: AgentRequest, request: Request, db: Session = Depends
                 audit(db, user.username, "content_quarantined", f"{x.document_id}:{x.filename}:{removed}", request_id=request.state.request_id)
             results.append({"document_id": x.document_id, "filename": x.filename, "chunk_id": x.chunk_id, "excerpt": excerpt, "score": round(x.score, 4)})
         return results
-    def web_read(url: str) -> dict:
-        try:
-            page = fetch_page(url, settings)
-        except WebError as exc:
-            audit(db, user.username, "web_read", audit_host(url), "failure", request.state.request_id)
-            raise ToolError(str(exc)) from exc
-        audit(db, user.username, "web_read", audit_host(page.url), request_id=request.state.request_id)
-        if page.removed:
-            audit(db, user.username, "web_content_quarantined", f"{audit_host(page.url)}:{page.removed}", request_id=request.state.request_id)
-        return page.as_dict()
-    web_enabled = settings.effective_workspace_type == WorkspaceType.COMPANY and settings.web_tool_enabled
-    def web_search() -> list[dict]:
-        try:
-            results = search_public_web(payload.message[:500], settings)
-        except WebError as exc:
-            audit(db, user.username, "web_search", audit_host(settings.web_search_url), "failure", request.state.request_id)
-            raise ToolError(str(exc)) from exc
-        audit(db, user.username, "web_search", audit_host(settings.web_search_url), request_id=request.state.request_id)
-        return [result.as_dict() for result in results]
     def note(tool: str, ok: bool) -> None: audit(db, user.username, "agent_tool", tool, "success" if ok else "failure", request.state.request_id)
-    context = AgentContext(user_id=user.id, secret=settings.agent_secret, search=search, max_steps=settings.agent_max_steps, max_file_bytes=settings.agent_max_file_bytes, web_fetch=web_read if web_enabled else None, web_search=web_search if web_enabled else None, max_web_fetches=settings.web_max_fetches if web_enabled else 0, file_creation_enabled=user.temporary_role is None, on_tool=note)
+    context = AgentContext(user_id=user.id, secret=settings.agent_secret, search=search, max_steps=settings.agent_max_steps, max_file_bytes=settings.agent_max_file_bytes, file_creation_enabled=user.temporary_role is None, on_tool=note)
     try:
         provider = llm_for(db, user)
         result = run_agent(provider, payload.message, [m.model_dump() for m in payload.history], context)
@@ -1118,8 +1097,10 @@ def create_user(payload: CreateUser, request: Request, db: Session = Depends(get
     }
 
 
-# Personal desktop mode serves its bundled React client from loopback. Company servers expose API routes only.
-# Keep this optional and last so API routes retain priority over the packaged app UI.
+# The bundled React client is served only to the desktop shell, which sets a per-launch startup token.
+# A backend started on its own (development, Company server, diagnostics) serves API routes only.
 _frontend_dist = os.environ.get("CYBERSHADOW_FRONTEND_DIST", "")
-if get_settings().mode.value == "LOCAL" and _frontend_dist and os.path.isfile(os.path.join(_frontend_dist, "index.html")):
+_desktop_shell = bool(os.environ.get("CYBERSHADOW_DESKTOP_STARTUP_TOKEN", ""))
+if get_settings().mode.value == "LOCAL" and _desktop_shell and _frontend_dist and os.path.isfile(os.path.join(_frontend_dist, "index.html")):
     app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="personal_desktop_frontend")
+

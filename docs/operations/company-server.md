@@ -1,6 +1,6 @@
 # Shared Company workspace
 
-CyberShadow's Personal workspace keeps its database on one computer. To let employees use the same Company files and accounts from their own Windows computers, run one central Company server and connect each CyberShadow desktop app to it. The desktop app still provides the interface; the shared server owns the Company database, authentication, documents, and AI service.
+CyberShadow's Personal workspace keeps its database on one computer. To let employees use the same Company files and accounts from their own Windows computers, run one central Company server and connect each CyberShadow desktop app to it. The desktop app still provides the interface; the shared server owns the Company database, authentication, documents, and AI service. The app never opens a website or an external browser, and the assistant has no web-search or page-reading tools.
 
 ## What you need
 

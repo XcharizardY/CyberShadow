@@ -76,7 +76,6 @@ function Deployment({ status, isAdmin }: { status: any; isAdmin: boolean }) {
     ['Workspace', status.workspace_type === 'COMPANY' ? 'Company' : 'Personal'],
     ['Mode', mode],
     ['Cloud AI', status.external_ai_enabled ? 'Enabled' : 'Disabled'],
-    ['Web search and reading', status.web_access_enabled ? 'Enabled' : 'Disabled'],
     ['Model', `${status.llm?.provider ?? 'Unknown'}${status.llm?.model ? ' · ' + status.llm.model : ''}`],
     [
       'Embeddings',

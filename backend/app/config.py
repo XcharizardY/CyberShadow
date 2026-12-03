@@ -3,10 +3,8 @@
 import ipaddress
 import logging
 import math
-import re
 from enum import StrEnum
 from functools import lru_cache
-from urllib.parse import urlsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_JWT_SECRET = "development-only-change-me"
@@ -137,19 +135,6 @@ class Settings(BaseSettings):
     answer_trace_retention_days: int = 30
     # Reviewed feedback and its encrypted comment are kept long enough to learn from, then purged. 1-3650 days.
     security_feedback_retention_days: int = 90
-    # Public web search and reading are available only in a Company workspace. The fetcher still blocks private,
-    # local and metadata addresses. An optional host allow-list narrows page reading where an operator needs it.
-    web_tool_enabled: bool = False
-    web_allowed_hosts: str = ""
-    web_search_url: str = "https://html.duckduckgo.com/html/"
-    # HTTPS is the safe default for an outbound read. Plain HTTP can be enabled only by explicit operator choice,
-    # because the page and any query string would otherwise cross the network in clear text.
-    web_https_only: bool = True
-    web_timeout_seconds: float = 10.0
-    web_max_bytes: int = 512 * 1024
-    web_max_redirects: int = 3
-    web_max_fetches: int = 3
-    web_user_agent: str = "CyberShadow/0.2 (read-only assistant)"
 
     @property
     def key_secret(self) -> str:
@@ -192,64 +177,6 @@ class Settings(BaseSettings):
     @property
     def model_host_allowlist(self) -> set[str]:
         return {host.strip().lower() for host in self.allowed_model_hosts.split(",") if host.strip()}
-
-    @property
-    def web_hosts(self) -> tuple[str, ...]:
-        return tuple(host.strip().lower().rstrip(".") for host in self.web_allowed_hosts.split(",") if host.strip())
-
-    def _validate_web_configuration(self) -> None:
-        if not self.agent_tools_enabled:
-            raise ConfigurationError("CYBERSHADOW_WEB_TOOL_ENABLED requires CYBERSHADOW_AGENT_TOOLS_ENABLED=1")
-        if self.effective_workspace_type != WorkspaceType.COMPANY:
-            raise ConfigurationError("CYBERSHADOW_WEB_TOOL_ENABLED requires CYBERSHADOW_WORKSPACE_TYPE=COMPANY")
-        hosts = self.web_hosts
-        for entry in hosts:
-            if not entry.isascii() or "://" in entry or "/" in entry or "?" in entry or "#" in entry:
-                raise ConfigurationError(f"CYBERSHADOW_WEB_ALLOWED_HOSTS entry {entry!r} must be a bare host name")
-            if entry.startswith("*."):
-                suffix = entry[2:]
-            else:
-                suffix = entry
-            if not suffix or "*" in suffix or "." not in suffix or suffix.startswith(".") or suffix.endswith(".") or ".." in suffix:
-                raise ConfigurationError(f"CYBERSHADOW_WEB_ALLOWED_HOSTS entry {entry!r} is not a valid host name")
-            if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", suffix):
-                raise ConfigurationError(f"CYBERSHADOW_WEB_ALLOWED_HOSTS entry {entry!r} is not a valid host name")
-            try:
-                ipaddress.ip_address(suffix)
-            except ValueError:
-                pass
-            else:
-                raise ConfigurationError(f"CYBERSHADOW_WEB_ALLOWED_HOSTS entry {entry!r} is an IP address; use a DNS name")
-            if entry in LOOPBACK_HOSTS or suffix in LOOPBACK_HOSTS or suffix.endswith((".localhost", ".local", ".internal", ".home.arpa", ".lan")):
-                raise ConfigurationError(f"CYBERSHADOW_WEB_ALLOWED_HOSTS entry {entry!r} points at a private or local namespace")
-        if not math.isfinite(self.web_timeout_seconds) or not 1 <= self.web_timeout_seconds <= 30:
-            raise ConfigurationError("CYBERSHADOW_WEB_TIMEOUT_SECONDS must be between 1 and 30")
-        if not 1024 <= self.web_max_bytes <= 5 * 1024 * 1024:
-            raise ConfigurationError("CYBERSHADOW_WEB_MAX_BYTES must be between 1024 and 5242880")
-        if not 0 <= self.web_max_redirects <= 5:
-            raise ConfigurationError("CYBERSHADOW_WEB_MAX_REDIRECTS must be between 0 and 5")
-        if not 1 <= self.web_max_fetches <= 5:
-            raise ConfigurationError("CYBERSHADOW_WEB_MAX_FETCHES must be between 1 and 5")
-        if not self.web_user_agent.strip() or len(self.web_user_agent) > 200 or any(c in "\r\n" for c in self.web_user_agent):
-            raise ConfigurationError("CYBERSHADOW_WEB_USER_AGENT must be a single line of at most 200 characters")
-        try:
-            parsed_search_url = urlsplit(self.web_search_url.strip())
-            search_port = parsed_search_url.port
-        except ValueError:
-            raise ConfigurationError("CYBERSHADOW_WEB_SEARCH_URL must be a valid HTTPS search endpoint") from None
-        if (parsed_search_url.scheme != "https" or not parsed_search_url.hostname or parsed_search_url.username is not None
-                or parsed_search_url.password is not None or search_port not in (None, 443)):
-            raise ConfigurationError("CYBERSHADOW_WEB_SEARCH_URL must be an HTTPS endpoint on the standard port without credentials")
-        search_host = (parsed_search_url.hostname or "").lower().rstrip(".")
-        try:
-            ipaddress.ip_address(search_host)
-        except ValueError:
-            pass
-        else:
-            raise ConfigurationError("CYBERSHADOW_WEB_SEARCH_URL must use a public DNS host, not an IP address")
-        if (not search_host.isascii() or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", search_host)
-                or search_host.endswith((".localhost", ".local", ".internal", ".home.arpa", ".lan"))):
-            raise ConfigurationError("CYBERSHADOW_WEB_SEARCH_URL must use a public DNS host")
 
     def validate_for_runtime(self) -> None:
         """Fail closed on unsafe configuration outside LOCAL mode; warn loudly inside it."""
@@ -334,8 +261,6 @@ class Settings(BaseSettings):
                 raise ConfigurationError("CYBERSHADOW_AGENT_TOOLS_ENABLED requires its own CYBERSHADOW_AGENT_APPROVAL_SECRET outside LOCAL mode: at least 32 random characters and different from CYBERSHADOW_JWT_SECRET")
             if self.mode == DeploymentMode.LOCAL and not self.agent_approval_secret:
                 logger.warning("CYBERSHADOW_AGENT_APPROVAL_SECRET is not set; LOCAL mode derives approvals from the JWT secret, which must be replaced together")
-        if self.web_tool_enabled:
-            self._validate_web_configuration()
         if self.session_cookie_secure is False and self.mode != DeploymentMode.LOCAL:
             raise ConfigurationError("CYBERSHADOW_SESSION_COOKIE_SECURE must not be disabled outside LOCAL mode; session cookies could cross a plaintext network")
 

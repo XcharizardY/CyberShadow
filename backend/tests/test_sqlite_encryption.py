@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.engine import URL
 from sqlalchemy import text
 from sqlalchemy.exc import DatabaseError
+from sqlalchemy.pool import QueuePool
 
 from app import db as db_module
 from app import migrations as migrations_module
@@ -39,6 +40,9 @@ def test_sqlalchemy_engine_creates_encrypted_database_and_rejects_wrong_key(monk
 
     engine = db_module._engine()
     try:
+        # pysqlcipher's default SingletonThreadPool closes connections once more than five threads exist, which the API's
+        # request and indexing worker threads exceed; the engine must use a pool that never closes a checked-out connection.
+        assert isinstance(engine.pool, QueuePool)
         apply_migrations(engine)
         with engine.connect() as connection:
             assert connection.execute(text("SELECT count(*) FROM users")).scalar_one() == 0

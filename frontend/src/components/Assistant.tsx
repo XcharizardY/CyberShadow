@@ -8,7 +8,7 @@ const MAX_HISTORY_TURNS = 10;
 const MAX_MESSAGE_CHARS = 4000; // the server's limit per message
 
 interface Step { tool: string; arguments: Record<string, unknown>; ok: boolean; summary: string }
-interface Source { document_id: number | null; filename: string; excerpt: string; url?: string; kind?: 'document' | 'web' | 'web_result' }
+interface Source { document_id: number | null; filename: string; excerpt: string; kind?: 'document' }
 interface Proposal { token: string; tool: string; arguments: { filename: string; content: string }; summary: string }
 interface AgentReply { answer: string; steps: Step[]; sources: Source[]; pending: Proposal[]; generation_mode: string }
 interface FileInfo { id: number; filename: string; size_bytes: number; created_at: string | null }
@@ -59,15 +59,7 @@ function formatBytes(bytes: number): string {
 function describeStep(step: Step): string {
   const args = step.arguments;
   if (step.tool === 'search_documents' && typeof args.query === 'string') return `Searched for “${args.query}”`;
-  if (step.tool === 'search_web') return 'Searched the public web using your message';
   if (step.tool === 'calculate' && typeof args.expression === 'string') return `Calculated ${args.expression}`;
-  if (step.tool === 'read_url' && typeof args.url === 'string') {
-    try {
-      return `Read ${new URL(args.url).hostname}`;
-    } catch {
-      return 'Read a web page';
-    }
-  }
   if (step.tool === 'create_file') return 'Prepared a file';
   return step.tool;
 }
@@ -122,15 +114,11 @@ function Message({ turn, decisions, onDecide, onOpenDoc }: {
           <ul>
             {reply.sources.map((source) => {
               const documentId = source.document_id;
-              const isWeb = source.kind === 'web' || source.kind === 'web_result' || typeof source.url === 'string';
-              const webUrl = source.kind === 'web' && source.url && /^https?:\/\//i.test(source.url) ? source.url : '';
               return (
-                <li key={`${source.kind ?? 'document'}-${documentId ?? ''}-${source.url ?? source.filename}`}>
-                  <strong>{source.filename}{isWeb && <span className="assistant-source-tag">Web</span>}</strong>
+                <li key={`${source.kind ?? 'document'}-${documentId ?? ''}-${source.filename}`}>
+                  <strong>{source.filename}</strong>
                   <span>{source.excerpt}</span>
-                  {webUrl ? (
-                    <a className="assistant-source-link" href={webUrl} target="_blank" rel="noreferrer noopener">Open page</a>
-                  ) : documentId !== null && onOpenDoc && (
+                  {documentId !== null && onOpenDoc && (
                     <button
                       type="button"
                       className="ghost assistant-source-open"
@@ -157,7 +145,6 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [webEnabled, setWebEnabled] = useState(false);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [armed, setArmed] = useState<number | null>(null);
@@ -174,8 +161,8 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
 
   useEffect(() => {
     let cancelled = false;
-    request<{ enabled: boolean; web_enabled?: boolean }>('/api/v1/agent/tools')
-      .then((result) => { if (!cancelled) { setEnabled(result.enabled); setWebEnabled(result.web_enabled === true); } })
+    request<{ enabled: boolean }>('/api/v1/agent/tools')
+      .then((result) => { if (!cancelled) setEnabled(result.enabled); })
       .catch((e: unknown) => { if (!cancelled) { setEnabled(false); setError(errorText(e)); } });
     void loadFiles();
     return () => { cancelled = true; abort.current?.abort(); };
@@ -264,13 +251,6 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
       <div className="assistant-layout">
         <div className="assistant-main">
           {enabled === false && <p className="assistant-notice">The assistant&apos;s tools are not available on this server.</p>}
-          {webEnabled && (
-            <p className="assistant-notice assistant-web-notice">
-              Web access is on. If used, the current message&apos;s first 500 characters go to the configured search service.
-              Your files are not included. Public pages are untrusted and read-only. The assistant cannot sign in, click,
-              submit forms, download files or use your browser.
-            </p>
-          )}
 
           {turns.length > 0 && (
             <div className="assistant-log" role="log" aria-live="polite">
@@ -321,7 +301,7 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
             <textarea
               id="assistant-input"
               value={input}
-              placeholder={webEnabled ? 'Ask about your documents or the public web, calculate something, or request a file…' : 'Ask about your documents, calculate something, or request a file…'}
+              placeholder="Ask about your documents, calculate something, or request a file…"
               maxLength={MAX_MESSAGE_CHARS}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } }}
@@ -345,7 +325,6 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
               <li><Icon name="Search" size={15} /> Search documents you can open</li>
               <li><Icon name="Cpu" size={15} /> Calculate exactly</li>
               <li><Icon name="Documents" size={15} /> Draft files for your approval</li>
-              {webEnabled && <li><Icon name="Globe" size={15} /> Search and read public web pages</li>}
             </ul>
           </section>
 

@@ -4,6 +4,8 @@
 **Date:** 2026-11-22
 **Deciders:** Said
 
+**Update 2026-12-03:** the Company web-search and page-reading tools described below were removed by [ADR-033](033-offline-only-assistant.md). The workspace-type boundary remains in force.
+
 ## Context
 
 CyberShadow serves two operating settings: one person using local files without internet tools, and coworkers sharing files and chat on a company LAN with an internet-enabled assistant. Runtime mode currently controls model-provider and transport policy. User roles and file ACLs control authorization. Neither value alone describes which product experience an installation offers.

@@ -36,7 +36,7 @@ synthetic, single-host measurements, not a production trace.
 ## 3. High-level design
 
 ```
-Browser / MCP client
+Desktop app / MCP client
         |
    FastAPI (TLS via reverse proxy)
         |-- Identity (local now; OIDC later) --> User, Groups

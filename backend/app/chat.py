@@ -3,30 +3,44 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import get_db
-from .models import ChatMessage, DirectChat, DirectChatMessage, DirectChatReadState, Document, Group, GroupChat, GroupChatReadState, User, UserGroup
+from .models import ChatMessage, ChatMessageDocument, DirectChat, DirectChatMessage, DirectChatMessageDocument, DirectChatReadState, Document, Group, GroupChat, GroupChatReadState, User, UserGroup
 from .security import current_user
 from .services.audit import audit
 from .services.accounts import active_user_predicate, is_user_active
-from .services.authorization import can_read_document, readable_document_ids
+from .services.authorization import readable_document_ids
 
 router = APIRouter(prefix="/api/v1/chats", tags=["chat"])
 
 
 class MessageCreate(BaseModel):
     body: str = Field(default="", max_length=4000)
-    document_id: int | None = None
+    document_id: int | None = Field(default=None, ge=1)
+    document_ids: list[int] = Field(default_factory=list, max_length=10)
 
     @field_validator("body")
     @classmethod
     def normalize_body(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def validate_document_links(self):
+        if any(document_id < 1 for document_id in self.document_ids):
+            raise ValueError("Document IDs must be positive")
+        if len(set(self.document_ids)) != len(self.document_ids):
+            raise ValueError("A document can only be linked once per message")
+        if self.document_id is not None and self.document_ids and self.document_ids[0] != self.document_id:
+            raise ValueError("document_id must match the first document_ids entry")
+        return self
+
+    def selected_document_ids(self) -> list[int]:
+        return self.document_ids or ([self.document_id] if self.document_id is not None else [])
 
 
 class MessageUpdate(BaseModel):
@@ -65,8 +79,13 @@ def _member_chat(db: Session, chat_id: int, user: User) -> tuple[GroupChat, Grou
     return row
 
 
-def _message_json(message, visible_documents: dict[int, Document], user: User | None = None) -> dict:
-    document = visible_documents.get(message.document_id) if message.document_id is not None else None
+def _message_json(message, visible_documents: dict[int, Document], document_ids: list[int], user: User | None = None) -> dict:
+    documents = [] if message.deleted_at is not None else [
+        visible_documents[document_id]
+        for document_id in document_ids
+        if document_id in visible_documents
+    ]
+    document_json = [{"id": document.id, "filename": document.filename} for document in documents]
     created_at = message.created_at
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=timezone.utc)
@@ -75,7 +94,8 @@ def _message_json(message, visible_documents: dict[int, Document], user: User | 
         "sender": message.sender_username,
         "body": message.body,
         "sent_at": created_at.isoformat(),
-        "document": {"id": document.id, "filename": document.filename} if document else None,
+        "document": document_json[0] if document_json else None,
+        "documents": document_json,
         "edited_at": _utc_iso(message.edited_at),
         "deleted": message.deleted_at is not None,
         "is_own": user is not None and message.sender_id == user.id,
@@ -88,13 +108,50 @@ def _utc_iso(value: datetime | None) -> str | None:
     return (value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value).isoformat()
 
 
-def _visible_documents(db: Session, user: User, messages) -> dict[int, Document]:
-    document_ids = {message.document_id for message in messages if message.document_id is not None}
-    visible_ids = readable_document_ids(db, user) & document_ids
+def _message_document_ids(db: Session, messages, link_model) -> dict[int, list[int]]:
+    if not messages:
+        return {}
+    message_ids = [message.id for message in messages]
+    rows = db.query(link_model.message_id, link_model.document_id).filter(
+        link_model.message_id.in_(message_ids)
+    ).order_by(link_model.message_id, link_model.position, link_model.document_id).all()
+    linked = {message_id: [] for message_id in message_ids}
+    for message_id, document_id in rows:
+        linked[message_id].append(document_id)
+    # Keep working with legacy rows or partially migrated data; the single field is still
+    # written as the first-link projection for older desktop clients.
+    for message in messages:
+        if message.document_id is not None and message.document_id not in linked[message.id]:
+            linked[message.id].insert(0, message.document_id)
+    return linked
+
+
+def _visible_documents(db: Session, user: User, links: dict[int, list[int]]) -> dict[int, Document]:
+    document_ids = {document_id for ids in links.values() for document_id in ids}
+    visible_ids = readable_document_ids(db, user, document_ids)
     return {
         document.id: document
         for document in db.query(Document).filter(Document.id.in_(visible_ids)).all()
     } if visible_ids else {}
+
+
+def _validate_document_links(db: Session, user: User, document_ids: list[int]) -> None:
+    if not document_ids:
+        return
+    # The bulk check also proves the documents exist: a missing id never appears in the readable set.
+    if set(document_ids) != readable_document_ids(db, user, document_ids):
+        raise HTTPException(404, "Document not found")
+
+
+def _add_document_links(db: Session, message, document_ids: list[int], link_model) -> None:
+    for position, document_id in enumerate(document_ids):
+        db.add(link_model(message_id=message.id, document_id=document_id, position=position))
+
+
+def _created_message_json(db: Session, message, link_model, user: User) -> dict:
+    links = _message_document_ids(db, [message], link_model)
+    documents = _visible_documents(db, user, links)
+    return _message_json(message, documents, links.get(message.id, []), user)
 
 
 def _shared_contacts(db: Session, user: User) -> list[User]:
@@ -135,7 +192,7 @@ def _member_direct_chat(db: Session, chat_id: int, user: User) -> DirectChat:
     return chat
 
 
-def _list_history(db: Session, model, chat_id: int, user: User, before: int | None, limit: int):
+def _list_history(db: Session, model, link_model, chat_id: int, user: User, before: int | None, limit: int):
     query = db.query(model).filter(model.chat_id == chat_id)
     if before is not None:
         query = query.filter(model.id < before)
@@ -143,17 +200,24 @@ def _list_history(db: Session, model, chat_id: int, user: User, before: int | No
     has_more = len(page) > limit
     messages = page[:limit]
     messages.reverse()
-    documents = _visible_documents(db, user, messages)
-    return {"messages": [_message_json(message, documents, user) for message in messages], "has_more": has_more}
+    links = _message_document_ids(db, messages, link_model)
+    documents = _visible_documents(db, user, links)
+    return {"messages": [_message_json(message, documents, links.get(message.id, []), user) for message in messages], "has_more": has_more}
 
 
 def _change_message(db: Session, model, chat_id: int, message_id: int, user: User, body: str | None,
-                    request_id: str, direct: bool = False):
+                    request_id: str, attachment_model, direct: bool = False):
     message = db.query(model).filter_by(id=message_id, chat_id=chat_id, sender_id=user.id, deleted_at=None).one_or_none()
     if message is None:
         raise HTTPException(404, "Message not found")
-    if body is not None and not body and message.document_id is None:
-        raise HTTPException(422, "A message must contain text or an attachment")
+    if body is not None and not body:
+        # The legacy single-link column is SET NULL when its document is deleted; the ordered
+        # link rows are the source of truth for whether any attachment remains.
+        has_attachment = message.document_id is not None or db.query(attachment_model.message_id).filter_by(
+            message_id=message_id
+        ).first() is not None
+        if not has_attachment:
+            raise HTTPException(422, "A message must contain text or an attachment")
 
     # Use the existing row-bound encryption property, then compare the old ciphertext in
     # the UPDATE predicate so concurrent edit/delete requests cannot revive stale content.
@@ -178,13 +242,16 @@ def _change_message(db: Session, model, chat_id: int, message_id: int, user: Use
     if changed != 1:
         db.rollback()
         raise HTTPException(404, "Message not found")
+    if body is None:
+        db.query(attachment_model).filter_by(message_id=message_id).delete(synchronize_session=False)
     prefix = "direct_chat_message" if direct else "chat_message"
     audit(db, user.username, f"{prefix}_{action}", f"chat {chat_id} message {message_id}", request_id=request_id)
     db.commit()
     updated = db.query(model).filter_by(id=message_id, chat_id=chat_id).one()
     db.refresh(updated)
-    documents = _visible_documents(db, user, [updated]) if updated.deleted_at is None else {}
-    return _message_json(updated, documents, user)
+    links = _message_document_ids(db, [updated], attachment_model) if updated.deleted_at is None else {}
+    documents = _visible_documents(db, user, links)
+    return _message_json(updated, documents, links.get(updated.id, []), user)
 
 
 def _unread_counts(db: Session, message_model, state_model, chat_ids: list[int], user: User) -> dict[int, int]:
@@ -357,7 +424,7 @@ def list_messages(
 ):
     _require_encryption()
     _member_chat(db, chat_id, user)
-    return _list_history(db, ChatMessage, chat_id, user, before, limit)
+    return _list_history(db, ChatMessage, ChatMessageDocument, chat_id, user, before, limit)
 
 
 @router.post("/{chat_id}/messages", status_code=201)
@@ -370,34 +437,27 @@ def send_message(
 ):
     _require_encryption()
     chat, group = _member_chat(db, chat_id, user)
-    if not payload.body and payload.document_id is None:
+    document_ids = payload.selected_document_ids()
+    if not payload.body and not document_ids:
         raise HTTPException(422, "Write a message or attach an accessible file")
-
-    if payload.document_id is not None:
-        document = db.get(Document, payload.document_id)
-        if document is None or not can_read_document(db, user, document):
-            raise HTTPException(404, "Document not found")
+    _validate_document_links(db, user, document_ids)
 
     message = ChatMessage(
         chat_id=chat.id,
         sender_id=user.id,
         sender_username=user.username,
         body_encrypted="",
-        document_id=payload.document_id,
+        document_id=document_ids[0] if document_ids else None,
     )
     db.add(message)
     db.flush()
+    _add_document_links(db, message, document_ids, ChatMessageDocument)
     # Row-bound ciphertext needs the assigned id; the empty placeholder above is never committed.
     message.body = payload.body
     audit(db, user.username, "chat_message_send", f"group {group.id} message {message.id}", request_id=request.state.request_id)
     db.commit()
     db.refresh(message)
-    visible_documents = {}
-    if message.document_id is not None:
-        document = db.get(Document, message.document_id)
-        if document and can_read_document(db, user, document):
-            visible_documents[document.id] = document
-    return _message_json(message, visible_documents, user)
+    return _created_message_json(db, message, ChatMessageDocument, user)
 
 
 @router.patch("/{chat_id}/messages/{message_id}")
@@ -405,7 +465,7 @@ def edit_message(chat_id: int, message_id: int, payload: MessageUpdate, request:
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
     _require_encryption()
     _member_chat(db, chat_id, user)
-    return _change_message(db, ChatMessage, chat_id, message_id, user, payload.body, request.state.request_id)
+    return _change_message(db, ChatMessage, chat_id, message_id, user, payload.body, request.state.request_id, ChatMessageDocument)
 
 
 @router.delete("/{chat_id}/messages/{message_id}")
@@ -413,7 +473,7 @@ def delete_message(chat_id: int, message_id: int, request: Request,
                    db: Session = Depends(get_db), user: User = Depends(current_user)):
     _require_encryption()
     _member_chat(db, chat_id, user)
-    return _change_message(db, ChatMessage, chat_id, message_id, user, None, request.state.request_id)
+    return _change_message(db, ChatMessage, chat_id, message_id, user, None, request.state.request_id, ChatMessageDocument)
 
 
 @router.get("/direct/{chat_id}/messages")
@@ -426,7 +486,7 @@ def list_direct_messages(
 ):
     _require_encryption()
     _member_direct_chat(db, chat_id, user)
-    return _list_history(db, DirectChatMessage, chat_id, user, before, limit)
+    return _list_history(db, DirectChatMessage, DirectChatMessageDocument, chat_id, user, before, limit)
 
 
 @router.post("/direct/{chat_id}/messages", status_code=201)
@@ -439,28 +499,27 @@ def send_direct_message(
 ):
     _require_encryption()
     chat = _member_direct_chat(db, chat_id, user)
-    if not payload.body and payload.document_id is None:
+    document_ids = payload.selected_document_ids()
+    if not payload.body and not document_ids:
         raise HTTPException(422, "Write a message or attach an accessible file")
-    if payload.document_id is not None:
-        document = db.get(Document, payload.document_id)
-        if document is None or not can_read_document(db, user, document):
-            raise HTTPException(404, "Document not found")
+    _validate_document_links(db, user, document_ids)
 
     message = DirectChatMessage(
         chat_id=chat.id,
         sender_id=user.id,
         sender_username=user.username,
         body_encrypted="",
-        document_id=payload.document_id,
+        document_id=document_ids[0] if document_ids else None,
     )
     db.add(message)
     db.flush()
+    _add_document_links(db, message, document_ids, DirectChatMessageDocument)
     # Row-bound ciphertext needs the assigned id; the empty placeholder above is never committed.
     message.body = payload.body
     audit(db, user.username, "direct_chat_message_send", f"chat {chat.id} message {message.id}", request_id=request.state.request_id)
     db.commit()
     db.refresh(message)
-    return _message_json(message, _visible_documents(db, user, [message]), user)
+    return _created_message_json(db, message, DirectChatMessageDocument, user)
 
 
 @router.patch("/direct/{chat_id}/messages/{message_id}")
@@ -468,7 +527,7 @@ def edit_direct_message(chat_id: int, message_id: int, payload: MessageUpdate, r
                         db: Session = Depends(get_db), user: User = Depends(current_user)):
     _require_encryption()
     _member_direct_chat(db, chat_id, user)
-    return _change_message(db, DirectChatMessage, chat_id, message_id, user, payload.body, request.state.request_id, direct=True)
+    return _change_message(db, DirectChatMessage, chat_id, message_id, user, payload.body, request.state.request_id, DirectChatMessageDocument, direct=True)
 
 
 @router.delete("/direct/{chat_id}/messages/{message_id}")
@@ -476,4 +535,4 @@ def delete_direct_message(chat_id: int, message_id: int, request: Request,
                           db: Session = Depends(get_db), user: User = Depends(current_user)):
     _require_encryption()
     _member_direct_chat(db, chat_id, user)
-    return _change_message(db, DirectChatMessage, chat_id, message_id, user, None, request.state.request_id, direct=True)
+    return _change_message(db, DirectChatMessage, chat_id, message_id, user, None, request.state.request_id, DirectChatMessageDocument, direct=True)

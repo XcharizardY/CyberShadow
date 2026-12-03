@@ -186,6 +186,15 @@ class ChatMessage(Base):
         self.body_encrypted = encrypt_text(value, CHAT_MESSAGE_BODY_DOMAIN, binding) or ""
 
 
+class ChatMessageDocument(Base):
+    """Permission-checked Company document links attached to a group chat message."""
+    __tablename__ = "chat_message_documents"
+    message_id: Mapped[int] = mapped_column(ForeignKey("chat_messages.id", ondelete="CASCADE"), primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    __table_args__ = (Index("ix_chat_message_documents_message_position", "message_id", "position"),)
+
+
 class GroupChatReadState(Base):
     __tablename__ = "group_chat_read_states"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
@@ -225,6 +234,15 @@ class DirectChatMessage(Base):
     def body(self, value: str) -> None:
         binding = _chat_row_binding(self.chat_id, self.id, "DirectChatMessage")
         self.body_encrypted = encrypt_text(value, DIRECT_CHAT_MESSAGE_BODY_DOMAIN, binding) or ""
+
+
+class DirectChatMessageDocument(Base):
+    """Permission-checked Company document links attached to a direct chat message."""
+    __tablename__ = "direct_chat_message_documents"
+    message_id: Mapped[int] = mapped_column(ForeignKey("direct_chat_messages.id", ondelete="CASCADE"), primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    __table_args__ = (Index("ix_direct_chat_message_documents_message_position", "message_id", "position"),)
 
 
 class DirectChatReadState(Base):

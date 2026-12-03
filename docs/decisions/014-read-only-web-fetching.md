@@ -1,6 +1,6 @@
 # ADR-014: Opt-in, read-only web fetching for the assistant
 
-**Status:** Superseded by [ADR-030](030-personal-company-workspaces.md) for workspace scope, host allow-list defaults and web search; the server-side read-only fetch safeguards remain in force.
+**Status:** Superseded by [ADR-033](033-offline-only-assistant.md). Public web search and page reading were removed; the server-side read-only fetch design is historical.
 **Date:** 2026-10-22
 **Deciders:** Said
 

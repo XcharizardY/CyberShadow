@@ -16,7 +16,7 @@ CyberShadow is a Windows desktop app with Personal and Company workspaces. A Per
 
 ## Positioning
 
-Personal workspaces keep AI access to local files and do not use internet tools. In a Company workspace, the server stores and processes shared data and runs the configured AI service. When public web tools are enabled, the agent sends the current user message (up to 500 characters) to the configured search service and reads public pages through bounded requests from the server. A shared permission boundary protects the desktop UI, API, and MCP clients.
+Personal workspaces keep AI access to local files and do not use internet tools. In a Company workspace, the server stores and processes shared data and runs the configured AI service. Neither workspace searches the public web or reads web pages; the assistant's tools are limited to authorized files, exact calculation and files a person approves. A shared permission boundary protects the desktop UI, API, and MCP clients.
 
 ## Operating Context
 
@@ -33,7 +33,7 @@ Used as a Windows desktop app. Personal data stays on the current computer; Comp
 - No third-party scripts, hosted font stylesheets or CDN dependencies; system font stacks and local assets only.
 - The interface must remain usable offline and respect reduced-motion preferences.
 - Uploads, table pages and query results are bounded by the server; the interface must present those limits honestly.
-- Company web search may disclose the current message to the configured search service. The interface must say this before use, and the application must not attach retrieved company-file content to search requests.
+- The assistant has no web-search or page-reading tools. It must never open a browser, fetch a public page or send company content to a search service.
 
 ## Brand Commitments
 

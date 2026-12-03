@@ -264,7 +264,7 @@ def test_all_eight_tools_are_present_read_only_and_bounded():
         "get_risk_queue", "search_security_documents", "get_scan_summary",
     }
     for spec in SECURITY_TOOLS.values():
-        assert spec.writes is False and spec.requires_web is False
+        assert spec.writes is False
         assert spec.parameters["type"] == "object"
         assert "additionalProperties" not in spec.parameters  # unknown keys are refused by the validator, not ignored
 

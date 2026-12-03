@@ -22,7 +22,6 @@ type Props = {
   setQuery: (q: string) => void;
   ownKey: boolean;
   providerLabel?: string;
-  webEnabled: boolean;
   externalAiEnabled: boolean;
   deploymentMode: string;
   workspaceType?: string;
@@ -54,7 +53,6 @@ export function AskView({
   setQuery,
   ownKey,
   providerLabel,
-  webEnabled,
   externalAiEnabled,
   deploymentMode,
   workspaceType,
@@ -552,12 +550,6 @@ export function AskView({
                 <span className={'dot dot-' + privacyTone} />
                 {privacyText}
               </p>
-              {webEnabled && (
-                <p className="leaf-note-inline">
-                  <span className="dot dot-warn" />
-                  The Assistant can also read administrator-approved public pages.
-                </p>
-              )}
             </section>
           </>
         )}

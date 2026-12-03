@@ -24,7 +24,7 @@ from app.embeddings import DeterministicEmbeddingProvider
 from app.ingestion import index_upload
 from app.main import app, rate_windows
 from app.migrations import apply_migrations
-from app.models import ChatMessage, CompanyInvitation, DirectChatMessage, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, McpToken, User
+from app.models import ChatMessage, ChatMessageDocument, CompanyInvitation, DirectChatMessage, DirectChatMessageDocument, Document, DocumentACL, DocumentChangeRequest, Folder, FolderACL, McpToken, User
 from app.security import hash_password, token_for
 from app.services.authorization import can_manage_folder, can_read_folder, can_write_folder
 
@@ -77,6 +77,9 @@ def api(monkeypatch):
     get_settings.cache_clear()
     rate_windows.clear()
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    # Match the application engine: SQLite only enforces ON DELETE actions when the pragma is set
+    # on each connection, and these tests delete documents that chat messages link to.
+    db_module.enable_sqlite_foreign_keys(engine)
     session_local = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     # TestClient startup calls bootstrap before request dependency overrides take effect.
     # Keep bootstrap on this fixture DB rather than the workspace database.
@@ -816,6 +819,135 @@ def test_group_chat_message_owner_can_edit_and_tombstone_but_coworkers_cannot(ap
     assert api.client.delete(f"{ADMIN}/documents/{api.doc}/acl/{grant['id']}", headers=root).status_code == 200
 
 
+def test_chat_messages_link_multiple_documents_and_filter_each_reader(api):
+    root, employee, coworker = api.h["root"], api.h["emp"], api.h["boss"]
+    group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "chat-files"}).json()["id"]
+    for user_id in (api.ids["emp"], api.ids["boss"]):
+        assert api.client.put(f"{ADMIN}/groups/{group_id}/members/{user_id}", headers=root).status_code == 200
+    chat_id = next(room["id"] for room in api.client.get("/api/v1/chats", headers=employee).json()["chats"]
+                   if room["name"] == "chat-files")
+
+    with api.session() as db:
+        shared, _ = index_upload(db, "shared.md", "text/markdown", b"Shared file.", "HR", ["admin"],
+                                 DeterministicEmbeddingProvider())
+        restricted, _ = index_upload(db, "restricted.md", "text/markdown", b"Restricted file.", "HR", ["admin"],
+                                     DeterministicEmbeddingProvider())
+        second, _ = index_upload(db, "second.md", "text/markdown", b"Second file.", "HR", ["admin"],
+                                 DeterministicEmbeddingProvider())
+        shared_id, restricted_id, second_id = shared.id, restricted.id, second.id
+
+    for document_id in (shared_id, second_id):
+        grant = api.client.post(f"{ADMIN}/documents/{document_id}/acl", headers=root,
+                                json={"user_id": api.ids["emp"], "effect": "allow"})
+        assert grant.status_code == 201
+
+    sent = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={
+        "body": "Three files",
+        "document_ids": [restricted_id, shared_id, second_id],
+    })
+    assert sent.status_code == 201
+    assert [document["id"] for document in sent.json()["documents"]] == [restricted_id, shared_id, second_id]
+    assert sent.json()["document"] == {"id": restricted_id, "filename": "restricted.md"}
+
+    # The legacy single-document projection is the first document this reader can open, not the
+    # first link overall.
+    employee_view = next(message for message in api.client.get(
+        f"/api/v1/chats/{chat_id}/messages", headers=employee
+    ).json()["messages"] if message["id"] == sent.json()["id"])
+    assert [document["id"] for document in employee_view["documents"]] == [shared_id, second_id]
+    assert employee_view["document"] == {"id": shared_id, "filename": "shared.md"}
+
+    denied = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_ids": [restricted_id],
+    })
+    assert denied.status_code == 404
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_id": restricted_id,
+    }).status_code == 404
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "",
+    }).status_code == 422
+    assert len(api.client.get(f"/api/v1/chats/{chat_id}/messages", headers=employee).json()["messages"]) == 1
+
+    legacy = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "One file", "document_id": shared_id,
+    })
+    assert legacy.status_code == 201
+    assert [document["id"] for document in legacy.json()["documents"]] == [shared_id]
+
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_ids": [shared_id, shared_id],
+    }).status_code == 422
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_ids": list(range(1, 12)),
+    }).status_code == 422
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_id": shared_id, "document_ids": [second_id],
+    }).status_code == 422
+
+    # The desktop client sends both fields for older servers; matching values are accepted.
+    matching = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "Matching fields", "document_id": shared_id, "document_ids": [shared_id, second_id],
+    })
+    assert matching.status_code == 201
+    assert [document["id"] for document in matching.json()["documents"]] == [shared_id, second_id]
+    assert api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=employee, json={
+        "body": "", "document_ids": [999999],
+    }).status_code == 404
+
+    edited = api.client.patch(f"/api/v1/chats/{chat_id}/messages/{legacy.json()['id']}", headers=employee,
+                              json={"body": "Still one file"})
+    assert edited.status_code == 200
+    assert [document["id"] for document in edited.json()["documents"]] == [shared_id]
+
+    deleted = api.client.delete(f"/api/v1/chats/{chat_id}/messages/{legacy.json()['id']}", headers=employee)
+    assert deleted.status_code == 200
+    assert deleted.json()["documents"] == [] and deleted.json()["document"] is None
+    with api.session() as db:
+        assert db.query(ChatMessageDocument).filter_by(message_id=legacy.json()["id"]).count() == 0
+
+    direct_id = api.client.post("/api/v1/chats/direct", headers=employee, json={"user_id": api.ids["boss"]}).json()["id"]
+    direct = api.client.post(f"/api/v1/chats/direct/{direct_id}/messages", headers=employee, json={
+        "body": "Direct files", "document_ids": [shared_id, second_id],
+    })
+    assert direct.status_code == 201
+    assert [document["id"] for document in direct.json()["documents"]] == [shared_id, second_id]
+    coworker_view = api.client.get(f"/api/v1/chats/direct/{direct_id}/messages", headers=coworker).json()["messages"][0]
+    assert [document["id"] for document in coworker_view["documents"]] == [shared_id, second_id]
+    deleted_direct = api.client.delete(f"/api/v1/chats/direct/{direct_id}/messages/{direct.json()['id']}",
+                                       headers=employee)
+    assert deleted_direct.json()["documents"] == []
+    with api.session() as db:
+        assert db.query(DirectChatMessageDocument).filter_by(message_id=direct.json()["id"]).count() == 0
+
+    # Deleting a linked document removes its link. Deleting the first link clears the legacy
+    # column, but the remaining link must still let the owner edit the message to empty text.
+    assert api.client.delete(f"/api/v1/documents/{second_id}", headers=root).status_code == 200
+    remaining = next(message for message in api.client.get(
+        f"/api/v1/chats/{chat_id}/messages", headers=employee
+    ).json()["messages"] if message["id"] == sent.json()["id"])
+    assert [document["id"] for document in remaining["documents"]] == [shared_id]
+    assert api.client.delete(f"/api/v1/documents/{shared_id}", headers=root).status_code == 200
+    emptied = api.client.patch(f"/api/v1/chats/{chat_id}/messages/{sent.json()['id']}", headers=coworker,
+                               json={"body": ""})
+    assert emptied.status_code == 200
+    assert emptied.json()["body"] == ""
+    assert [document["id"] for document in emptied.json()["documents"]] == [restricted_id]
+    with api.session() as db:
+        assert db.query(ChatMessageDocument).filter_by(message_id=sent.json()["id"]).count() == 1
+
+    # Removing the last attachment makes the empty body invalid again.
+    orphan = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={
+        "body": "", "document_ids": [restricted_id],
+    }).json()
+    assert [document["id"] for document in orphan["documents"]] == [restricted_id]
+    assert api.client.delete(f"/api/v1/documents/{restricted_id}", headers=root).status_code == 200
+    assert api.client.patch(f"/api/v1/chats/{chat_id}/messages/{orphan['id']}", headers=coworker,
+                            json={"body": ""}).status_code == 422
+    with api.session() as db:
+        assert db.query(ChatMessageDocument).filter_by(message_id=orphan["id"]).count() == 0
+
+
 def test_direct_chat_message_mutations_are_owner_only_and_leave_unread_position(api):
     root, employee, coworker = api.h["root"], api.h["emp"], api.h["boss"]
     group_id = api.client.post(ADMIN + "/groups", headers=root, json={"name": "direct-mutations"}).json()["id"]
@@ -921,6 +1053,12 @@ def test_chat_unread_counts_sync_and_read_positions_are_access_checked(api):
     assert direct_summary["latest_unread_sender"] == "boss"
     assert api.client.post(f"/api/v1/chats/direct/{direct_id}/read", headers=employee, json={"through_message_id": direct_message["id"]}).status_code == 200
     assert api.client.get("/api/v1/chats/unread", headers=employee).json()["unread_count"] == 0
+
+    tombstone = api.client.post(f"/api/v1/chats/{chat_id}/messages", headers=coworker, json={"body": "Remove this alert"}).json()
+    assert api.client.delete(f"/api/v1/chats/{chat_id}/messages/{tombstone['id']}", headers=coworker).status_code == 200
+    summary = next(room for room in api.client.get("/api/v1/chats/unread", headers=employee).json()["chats"] if room["id"] == chat_id)
+    assert summary["latest_unread_message_id"] is None
+    assert summary["latest_unread_sender"] is None
 
 
 # --- temporary tiers cap folder access; they never grant it (ADR-030) -----------------------------------------------

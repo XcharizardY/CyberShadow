@@ -733,7 +733,7 @@ export function AdminView({ currentUsername, workspaceType, onOpenDocuments }: {
                 </header>
                 <div className="admin-library-forms">
                   <form className="filters" onSubmit={createAccount}>
-                    <div className="field"><label htmlFor="new-username">{workspaceType === 'COMPANY' && newAccountType === 'standard' ? 'Employee username' : 'New account'}</label><input id="new-username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required minLength={3} maxLength={80} pattern="[A-Za-z0-9_.-]+" autoComplete="off" /></div>
+                    <div className="field"><label htmlFor="new-username">{workspaceType === 'COMPANY' && newAccountType === 'standard' ? 'Employee username' : 'New account'}</label><input id="new-username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required minLength={3} maxLength={80} pattern="[A-Za-z0-9_.\-]+" autoComplete="off" /></div>
                     {workspaceType === 'COMPANY' && (
                       <div className="field"><label htmlFor="new-account-type">Account access</label><select id="new-account-type" value={newAccountType} onChange={(e) => { const value = e.target.value as 'standard' | 'elevated' | 'temporary'; setNewAccountType(value); if (value === 'elevated' && newAccountRole === 'employee') setNewAccountRole('manager'); }}><option value="standard">Employee invitation</option><option value="elevated">Manager or administrator</option><option value="temporary">Temporary file access</option></select></div>
                     )}
@@ -758,7 +758,7 @@ export function AdminView({ currentUsername, workspaceType, onOpenDocuments }: {
                     <div className="filters-actions"><button className="btn btn-primary">{workspaceType === 'COMPANY' && newAccountType === 'standard' ? 'Create invitation' : `Create ${workspaceType === 'COMPANY' && newAccountType === 'temporary' ? 'temporary account' : 'account'}`}</button></div>
                   </form>
                   <form className="filters" onSubmit={createGroup}>
-                    <div className="field"><label htmlFor="new-group">New group</label><input id="new-group" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} required minLength={2} maxLength={80} pattern="[A-Za-z0-9 _.-]+" /></div>
+                    <div className="field"><label htmlFor="new-group">New group</label><input id="new-group" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} required minLength={2} maxLength={80} pattern="[A-Za-z0-9 _.\-]+" /></div>
                     <div className="filters-actions"><button className="btn btn-primary">Create group</button></div>
                   </form>
                 </div>
@@ -787,7 +787,7 @@ export function AdminView({ currentUsername, workspaceType, onOpenDocuments }: {
                     {groups.map((group) => (
                       <form className="admin-group-row" key={group.id} onSubmit={(event) => renameGroup(event, group)}>
                         <label htmlFor={`group-name-${group.id}`}>{group.name} <small className="muted">· {group.members.length} {group.members.length === 1 ? 'person' : 'people'}</small></label>
-                        <input id={`group-name-${group.id}`} value={groupNameDrafts[group.id] ?? group.name} onChange={(event) => setGroupNameDrafts((current) => ({ ...current, [group.id]: event.target.value }))} required minLength={2} maxLength={80} pattern="[A-Za-z0-9 _.-]+" />
+                        <input id={`group-name-${group.id}`} value={groupNameDrafts[group.id] ?? group.name} onChange={(event) => setGroupNameDrafts((current) => ({ ...current, [group.id]: event.target.value }))} required minLength={2} maxLength={80} pattern="[A-Za-z0-9 _.\-]+" />
                         <button className="btn btn-ghost btn-sm" disabled={(groupNameDrafts[group.id] ?? group.name).trim() === group.name}>Save name</button>
                       </form>
                     ))}

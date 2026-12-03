@@ -90,7 +90,7 @@ security backlog once real user input exists.
 | Retrieval | Local embeddings, hybrid vector/lexical scoring, query preprocessing, per-part retrieval, evidence selection, threshold, closest-passage fallback | `backend/app/services/retrieval.py`, `backend/app/evidence.py`, ADR-006, ADR-015 |
 | Generation | Local Ollama by default, deterministic test provider, optional per-user cloud keys in CLOUD mode, citations built server-side | `backend/app/llm.py`, `backend/app/rag.py` |
 | RAG safety | Instruction quarantine, untrusted-data framing, answer-support check, explicit no-context response, audit events | `backend/app/prompt_safety.py`, `backend/app/rag.py` |
-| Agent | Read-only `search_documents` and `calculate`; Company workspaces can use `search_web` and `read_url` for public web content; approval-gated `create_file` | `backend/app/services/agent.py`, `backend/app/services/tools.py` |
+| Agent | Read-only `search_documents` and `calculate`; approval-gated `create_file`; no web-search, page-reading or browser tools | `backend/app/services/agent.py`, `backend/app/services/tools.py` |
 | MCP | Stdio server with scoped, revocable tokens and the same authorization predicate | `backend/app/mcp_server.py` |
 | Audit | Security-relevant events, admin audit view, no query text in audit payloads, optional bounded retention | `backend/app/services/audit.py`, `backend/app/main.py` |
 | Security domain | 18 tables for connectors, source records, assets/identifiers, vulnerabilities/advisories/patches, findings/observations/events, risk scores, remediation tasks, feedback and answer traces; row-bound encryption for sensitive free text | `backend/app/models.py`, migration `018_security_domain`, ADR-022 |

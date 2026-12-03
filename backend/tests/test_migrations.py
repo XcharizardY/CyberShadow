@@ -93,6 +93,49 @@ def test_migration_012_backfills_private_rooms_for_existing_groups():
         assert connection.execute(text("SELECT version FROM schema_migrations WHERE version = '012_group_chat'")).scalar_one()
 
 
+def test_migration_029_backfills_legacy_chat_document_links_and_skips_orphans():
+    engine = create_engine("sqlite:///:memory:")
+    apply_migrations(engine)
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO users (username, password_hash, role, active, session_version) "
+            "VALUES ('legacy-one', 'x', 'employee', 1, 0), ('legacy-two', 'x', 'employee', 1, 0)"
+        ))
+        connection.execute(text("INSERT INTO sources (name, kind) VALUES ('legacy-source', 'upload')"))
+        connection.execute(text(
+            "INSERT INTO documents (source_id, filename, content_type, content_hash, text, status, allowed_roles) "
+            "VALUES (1, 'legacy.md', 'text/markdown', 'hash', 'text', 'indexed', 'employee')"
+        ))
+        connection.execute(text("INSERT INTO groups (name) VALUES ('legacy-chat')"))
+        connection.execute(text("INSERT INTO group_chats (group_id) VALUES (1)"))
+        connection.execute(text(
+            "INSERT INTO chat_messages (chat_id, sender_id, sender_username, body, document_id) "
+            "VALUES (1, 1, 'legacy-one', 'linked', 1), (1, 1, 'legacy-one', 'orphaned', 999)"
+        ))
+        connection.execute(text("INSERT INTO direct_chats (low_user_id, high_user_id) VALUES (1, 2)"))
+        connection.execute(text(
+            "INSERT INTO direct_chat_messages (chat_id, sender_id, sender_username, body, document_id) "
+            "VALUES (1, 1, 'legacy-one', 'linked', 1), (1, 1, 'legacy-one', 'orphaned', 999)"
+        ))
+        connection.execute(text("DELETE FROM chat_message_documents"))
+        connection.execute(text("DELETE FROM direct_chat_message_documents"))
+        connection.execute(text("DELETE FROM schema_migrations WHERE version = '029_chat_message_documents'"))
+    apply_migrations(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT document_id FROM chat_message_documents WHERE message_id = 1"
+        )).scalar_one() == 1
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM chat_message_documents WHERE message_id = 2"
+        )).scalar_one() == 0
+        assert connection.execute(text(
+            "SELECT document_id FROM direct_chat_message_documents WHERE message_id = 1"
+        )).scalar_one() == 1
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM direct_chat_message_documents WHERE message_id = 2"
+        )).scalar_one() == 0
+
+
 def test_migration_026_starts_existing_chat_members_at_the_latest_message():
     engine = create_engine("sqlite:///:memory:")
     apply_migrations(engine)

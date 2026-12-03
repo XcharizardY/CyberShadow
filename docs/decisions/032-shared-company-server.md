@@ -32,3 +32,5 @@ The desktop app currently starts a local API and a separate SQLite database for 
 - Verify that public sign-up stays disabled and invitation redemption is one-use with backend API tests.
 - Build the frontend and inspect the native desktop connection screen.
 - Validate the Company Compose configuration and perform an end-to-end deployment only on a server with the required DNS and secret values.
+
+**Update 2026-12-03:** the desktop shell serves its bundled interface from the `cybershadow://app` protocol and calls the Company API; the Company server does not host the React assets. The server exposes API routes only.

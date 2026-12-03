@@ -3432,22 +3432,6 @@ fieldset {
   border-bottom: 1px solid var(--rule);
 }
 
-.assistant-source-link,
-.assistant-source-tag {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-.assistant-source-link:hover {
-  color: var(--brand-text);
-}
-
 .assistant-notice {
   margin: 10px 0;
   padding: 8px 10px;

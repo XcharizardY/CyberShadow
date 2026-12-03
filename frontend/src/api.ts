@@ -417,7 +417,7 @@ export type AgentResult = {
   generation_mode: string;
 };
 
-export type AgentToolInfo = { enabled: boolean; web_enabled?: boolean; tools: { name: string; description: string; writes: boolean }[] };
+export type AgentToolInfo = { enabled: boolean; tools: { name: string; description: string; writes: boolean }[] };
 
 export type UserFileRow = { id: number; filename: string; size_bytes: number; created_at?: string | null };
 

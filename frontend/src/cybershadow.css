@@ -2041,12 +2041,12 @@ code {
   align-items: center;
   gap: 10px;
   margin-top: 10px;
+  flex-wrap: wrap;
 }
 
-.chat-attach {
-  position: relative;
-  display: flex;
-  align-items: center;
+.chat-compose-bar .chat-access-note {
+  flex: 1 1 220px;
+  color: var(--muted);
 }
 
 .chat-attach-icon {
@@ -2071,28 +2071,137 @@ code {
   height: 15px;
 }
 
-.chat-attach-tooltip {
-  position: absolute;
-  bottom: 120%;
-  left: 50%;
-  transform: translatex(-50%);
-  padding: 6px 10px;
+.chat-document-picker {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.chat-document-search {
+  display: grid;
+  gap: 6px;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chat-document-search input {
+  min-height: 36px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--fg);
-  color: #fff;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.chat-document-search input:focus-visible {
+  outline: 2px solid var(--brand-line);
+  outline-offset: 1px;
+}
+
+.chat-document-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-document-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 7px 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--fg);
   font-size: 11.5px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-fast) ease;
+  overflow-wrap: anywhere;
 }
 
-.chat-attach-icon:hover .chat-attach-tooltip {
-  opacity: 1;
+.chat-document-chip button {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 16px;
 }
 
-.chat-attach select {
-  display: none;
+.chat-document-chip button:hover,
+.chat-document-chip button:focus-visible {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.chat-document-results {
+  display: grid;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.chat-document-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.chat-document-option:last-child {
+  border-bottom: 0;
+}
+
+.chat-document-option:hover,
+.chat-document-option:focus-within {
+  background: var(--surface-2);
+}
+
+.chat-document-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--brand);
+}
+
+.chat-document-option span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.chat-document-option b,
+.chat-document-option small {
+  overflow-wrap: anywhere;
+}
+
+.chat-document-option b {
+  font-size: 12px;
+}
+
+.chat-document-option small,
+.chat-document-limit,
+.chat-document-empty {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.chat-document-limit,
+.chat-document-empty,
+.chat-document-picker > p {
+  margin: 0;
 }
 
 .chat-compose-bar small {
@@ -2107,6 +2216,7 @@ code {
   justify-content: center;
   width: 38px;
   height: 38px;
+  margin-left: auto;
   border-radius: var(--radius);
   background: var(--brand);
   color: #fff;
@@ -2409,6 +2519,21 @@ code {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.settings-notification-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 12px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.settings-notification-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
 }
 
 .panel {

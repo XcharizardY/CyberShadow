@@ -148,7 +148,6 @@ export default function App() {
               const notification = new Notification('New Company chat message', {
                 body: `${candidate.sender} · ${candidate.room}`,
                 tag: `cybershadow-chat-${candidate.key}`,
-                renotify: false,
               });
               notification.onclick = () => {
                 setPendingChatRoomKey(candidate.key);
@@ -351,7 +350,6 @@ export default function App() {
         status.workspace_type === 'COMPANY' ? 'Company workspace' : 'Personal workspace',
         status.mode === 'LOCAL' ? 'Local mode' : `${String(status.mode).replace('_', ' ')} deployment`,
         status.external_ai_enabled ? 'Cloud AI' : null,
-        status.web_access_enabled ? 'Web search and reading' : null,
       ].filter(Boolean).join(' · ')
     : 'Deployment status unavailable';
   const modeLabel = !status
@@ -409,13 +407,13 @@ export default function App() {
                 <Icon name={darkTheme ? 'Sun' : 'Moon'} size={16} />
               </button>
               <span
-                className={'mode-pill' + (status && (!status.local_enforced || status.web_access_enabled) ? ' is-warn' : '')}
+                className={'mode-pill' + (status && !status.local_enforced ? ' is-warn' : '')}
                 title={tagline}
               >
                 <span
                   className={
                     'dot ' +
-                    (!status ? 'dot-bad' : status.external_ai_enabled || status.web_access_enabled ? 'dot-warn' : 'dot-ok')
+                    (!status ? 'dot-bad' : status.external_ai_enabled ? 'dot-warn' : 'dot-ok')
                   }
                 />
                 <span className="mode-text">{modeLabel}</span>
@@ -453,7 +451,6 @@ export default function App() {
                 setQuery={setQuery}
                 ownKey={ownKey}
                 providerLabel={ai?.setting?.provider_label}
-                webEnabled={!!status?.web_access_enabled}
                 externalAiEnabled={!!status?.external_ai_enabled}
                 deploymentMode={String(status?.mode ?? '')}
                 workspaceType={status?.workspace_type ?? ''}

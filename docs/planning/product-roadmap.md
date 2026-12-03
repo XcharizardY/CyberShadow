@@ -9,11 +9,11 @@ CyberShadow is a Windows desktop app with two workspace types. **Personal** is a
 | | Personal | Company |
 |---|---|---|
 | Intended setting | One person using CyberShadow on their own machine | A team connecting to one shared Company server |
-| AI context | Local files the signed-in user may read | Authorized company files and, when requested, public web results and pages |
+| AI context | Local files the signed-in user may read | Authorized company files only |
 | Accounts and sharing | Local account for the workspace owner | Individual accounts, groups and shared folders in the server database |
 | Chat | Personal assistant | Company group and direct chat under existing membership rules |
-| Internet access | No web search or page-reading tools | Server-side web search and bounded public-page reading when enabled |
-| Model default | Locally hosted model | Locally hosted model; web access does not require sending files to a model provider |
+| Internet access | No web tools or page reading | No web tools or page reading; the desktop app reaches only its Company API |
+| Model default | Locally hosted model | Locally hosted model; no public web access |
 
 Workspace type is selected independently from runtime mode and user roles. New configurations select `PERSONAL`; a Personal workspace requires `CYBERSHADOW_MODE=LOCAL`. For a legacy installation without `CYBERSHADOW_WORKSPACE_TYPE`, LOCAL mode infers Personal and ON_PREMISES/CLOUD infer Company. The desktop app can connect to the HTTPS Company server configured by its owner.
 
@@ -28,40 +28,37 @@ Workspace type is selected independently from runtime mode and user roles. New c
 
 ## Privacy and network boundary
 
-- Personal AI requests stay on the machine and use only documents the user can read. The workspace refuses web tools.
-- Company web search sends the current user message, limited to 500 characters, to DuckDuckGo. It does not attach document passages or prior assistant history to the search request. Users see this disclosure in the Assistant before sending a request.
-- Company page reading uses bounded server-side HTTPS GET requests by default. It rejects local, private, link-local, reserved and metadata addresses, pins validated DNS answers, validates redirect targets, accepts text pages only, and limits time, response size, redirects and pages per run. Operators can configure a host list to further restrict public page reads.
-- Search results and page content are untrusted. They cannot change the agent's instructions or authorize file writes. The agent cannot use browser credentials, sign in, click, submit forms, download files or execute page scripts.
-- Company web requests leave the server. The host firewall controls outbound access. Administrators should configure firewall rules for the intended search service and public web destinations.
+- The assistant has no web-search or page-reading tools in either workspace. Its tools use only documents the user can read, exact calculation and files a person approves.
+- CyberShadow does not send search queries, document passages, questions or tool output to a public website, and the app never opens a browser.
 - Cloud AI is a separate setting. It remains off by default and its existing user acknowledgment continues to apply if an administrator enables it.
 
 ## Delivery roadmap
 
 ### 1. Workspace identity and product framing
 
-Implemented in this slice: Personal/Company workspace configuration, deployment-status reporting, a visible workspace label, user-facing web-search disclosure, and this product-level roadmap. The Product brief and README describe the same two workspace types. Existing deployments without the new setting default to Personal.
+Implemented in this slice: Personal/Company workspace configuration, deployment-status reporting, a visible workspace label, and this product-level roadmap. The Product brief and README describe the same two workspace types. Existing deployments without the new setting default to Personal.
 
 Acceptance: the signed-in UI and `/api/v1/system/status` report the configured or legacy-inferred workspace type; invalid values and Personal with a non-LOCAL runtime mode fail configuration validation; the desktop app can connect to a Company server over HTTPS; the existing security-assistant plans remain linked as a separate workstream.
 
 ### 2. Personal offline workspace
 
-**Status: implemented.** Personal workspaces require LOCAL mode, use local model endpoints, and do not accept cloud AI keys or external sign-in providers. Agent tool discovery omits web search and page reading, and the reader itself rejects Personal workspaces even if the web flag is forced on. The sign-in page now describes the Personal local-only boundary and distinguishes it from a shared Company workspace.
+**Status: implemented.** Personal workspaces require LOCAL mode, use local model endpoints, and do not accept cloud AI keys or external sign-in providers. Agent tool discovery exposes only document search, calculation and approval-gated file creation. The sign-in page describes the Personal local-only boundary and distinguishes it from a shared Company workspace.
 
-Preserve local file ingestion, authorized retrieval, citations, and local model operation. The Personal workspace must refuse agent web search and page reading, including when web tools are accidentally enabled in its environment.
+Preserve local file ingestion, authorized retrieval, citations, and local model operation. The assistant must never search or read the public web in any workspace.
 
-Acceptance: with internet access blocked, Personal can answer from readable local files. No cloud-model, web-search or page-reading request occurs. Folder and role access checks remain enforced before content reaches the model. The Personal web-tool boundary is covered by `backend/tests/test_agent_api.py`, `backend/tests/test_web_read.py` and `backend/tests/test_system_status.py`.
+Acceptance: with internet access blocked, Personal can answer from readable local files. No cloud-model, web-search or page-reading request occurs. Folder and role access checks remain enforced before content reaches the model. The offline tool set is covered by `backend/tests/test_agent_api.py`, `backend/tests/test_agent_tools.py` and `backend/tests/test_system_status.py`.
 
 ### 3. Shared Company workspace
 
 Build on existing authentication, user and group management, folder sharing, file library, and chat. The shared server supports accounts from multiple computers. Company admins create permanent admin/manager/employee accounts and time-limited viewer/manager/freelancer/intern accounts with clear expiry and approval. Keep the local model as the default and report runtime mode separately from workspace type.
 
-Acceptance: account sign-in, role and expiry checks use the shared server account; temporary access expires across HTTP and MCP; temporary accounts cannot issue or use MCP tokens, download or print; file-content changes stay staged until another authorized reader approves them. Permissions apply consistently to file reads and retrieval, chat membership changes take effect immediately, and the Company identity and optional public-web access state are visible in the app. These controls deter casual copying but cannot guarantee against operating-system screenshots or direct API extraction.
+Acceptance: account sign-in, role and expiry checks use the shared server account; temporary access expires across HTTP and MCP; temporary accounts cannot issue or use MCP tokens, download or print; file-content changes stay staged until another authorized reader approves them. Permissions apply consistently to file reads and retrieval, chat membership changes take effect immediately, and the Company identity is visible in the app. These controls deter casual copying but cannot guarantee against operating-system screenshots or direct API extraction.
 
-### 4. Company web agent
+### 4. Offline assistant boundary
 
-Add public web search and page reading to the existing assistant tool loop. Search uses the user's current message as its query so retrieved document text and prior tool output cannot be placed in the outbound search request. Search results can be read through the same bounded public-page fetcher. Keep audit records to tool name, host and outcome, without storing query text or page content.
+The assistant is limited to authorized document search, exact calculation and approval-gated file creation. Public web search and page reading are removed from the tool set, configuration, status API and interface, so no question, document passage or tool result can leave the app through a search service or public-page fetch.
 
-Acceptance: search and page failures are reported as recoverable tool errors; results and pages are labelled as untrusted; private-network and metadata targets are refused even when returned by a search provider; audit events omit search queries, URL paths, secrets and content; Personal workspaces cannot invoke either tool.
+Acceptance: tool discovery lists only the offline tools; the model receives no web tools and cannot compose outbound requests; web configuration keys are absent; the interface has no web-access state; and removing the feature does not change document search, calculation or file approval behavior.
 
 ### 5. Company desktop data safety
 

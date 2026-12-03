@@ -35,7 +35,6 @@ def describe_deployment(settings: Settings, embedding_factory=get_embedding_prov
         ),
         "local_enforced": settings.mode == DeploymentMode.LOCAL,  # in LOCAL mode the providers refuse any model host that is not allow-listed
         "external_ai_enabled": settings.cloud_ai_enabled,
-        "web_access_enabled": settings.effective_workspace_type == WorkspaceType.COMPANY and settings.agent_tools_enabled and settings.web_tool_enabled,
         "embedding": embedding,
         "llm": llm,
         "model_endpoint_host": (urlparse(settings.ollama_url).hostname or "") if uses_ollama else None,

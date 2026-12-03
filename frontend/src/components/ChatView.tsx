@@ -1,7 +1,8 @@
 // Shared conversation list, message history, and chat composer.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { call, type Doc, type ViewerTarget } from '../api';
 import { Icon } from '../icons';
+import { MAX_CHAT_DOCUMENT_LINKS, MAX_CHAT_DOCUMENT_RESULTS, searchChatDocuments, toggleChatDocumentSelection } from '../chat-document-picker.mjs';
 
 type ChatRoom = { id: number; kind: 'group' | 'direct'; name: string; unread_count: number };
 type ChatPerson = { id: number; username: string };
@@ -12,6 +13,7 @@ type ChatMessage = {
   body: string;
   sent_at: string;
   document: { id: number; filename: string } | null;
+  documents?: { id: number; filename: string }[];
   edited_at: string | null;
   deleted: boolean;
   is_own: boolean;
@@ -43,7 +45,9 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
   const [body, setBody] = useState('');
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
-  const [documentId, setDocumentId] = useState('');
+  const [documentIds, setDocumentIds] = useState<number[]>([]);
+  const [documentSearch, setDocumentSearch] = useState('');
+  const [documentPickerOpen, setDocumentPickerOpen] = useState(false);
   const [error, setError] = useState('');
   const [encryptionReady, setEncryptionReady] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -60,12 +64,22 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
 
   const active = rooms.find((room) => roomKey(room) === activeKey);
   activeKeyRef.current = activeKey;
+  const documentSearchResults = useMemo(() => searchChatDocuments(docs, documentSearch), [docs, documentSearch]);
+  const selectedDocuments = documentIds
+    .map((documentId) => docs.find((document) => document.id === documentId))
+    .filter((document): document is Doc => !!document);
 
   useEffect(() => {
     if (!requestedRoomKey || loading) return;
     if (rooms.some((room) => roomKey(room) === requestedRoomKey)) setActiveKey(requestedRoomKey);
     onRoomRequestHandled?.();
   }, [requestedRoomKey, loading, rooms, onRoomRequestHandled]);
+
+  useEffect(() => {
+    setDocumentIds([]);
+    setDocumentSearch('');
+    setDocumentPickerOpen(false);
+  }, [activeKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +213,7 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
   };
 
   const submitMessage = async () => {
-    if (!active || sending || (!body.trim() && !documentId)) return;
+    if (!active || sending || (!body.trim() && documentIds.length === 0)) return;
     setSending(true);
     setError('');
     try {
@@ -207,12 +221,22 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
       const message: ChatMessage = await call(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body, document_id: documentId ? Number(documentId) : null }),
+        body: JSON.stringify({
+          body,
+          document_id: documentIds[0] ?? null,
+          document_ids: documentIds,
+        }),
       });
       stickToBottomRef.current = true;
       setMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+      const linkedDocuments = message.documents ?? (message.document ? [message.document] : []);
+      if (linkedDocuments.length < documentIds.length) {
+        setError('The message was sent, but some selected files could not be linked.');
+      }
       setBody('');
-      setDocumentId('');
+      setDocumentIds([]);
+      setDocumentSearch('');
+      setDocumentPickerOpen(false);
     } catch (e: any) {
       setError(e.message || 'Message could not be sent.');
     } finally {
@@ -454,11 +478,11 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
                 ) : (
                   <>
                     {message.body && <p>{message.body}</p>}
-                    {message.document && (
-                      <button type="button" className="chat-file-link" onClick={() => onOpenDoc({ id: message.document!.id, filename: message.document!.filename })}>
-                        <Icon name="Documents" size={15} /> {message.document.filename}
+                    {(message.documents ?? (message.document ? [message.document] : [])).map((document) => (
+                      <button type="button" className="chat-file-link" key={document.id} onClick={() => onOpenDoc({ id: document.id, filename: document.filename })}>
+                        <Icon name="Documents" size={15} /> {document.filename}
                       </button>
-                    )}
+                    ))}
                     {message.is_own && (
                       <div className="chat-message-actions">
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditingMessageId(message.id); setEditDraft(message.body); }}>Edit</button>
@@ -487,25 +511,86 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
               placeholder={active?.kind === 'direct' ? `Message ${active.name}…` : 'Write a message to this group…'}
               disabled={!active || sending}
             />
-            <div className="chat-attach">
-              <label className="chat-attach-icon" htmlFor="chat-file">
+            <div className="chat-compose-bar">
+              <button
+                type="button"
+                className="chat-attach-icon"
+                aria-expanded={documentPickerOpen}
+                aria-controls="chat-document-picker"
+                onClick={() => setDocumentPickerOpen((open) => !open)}
+                disabled={!active || sending}
+              >
                 <Icon name="Paperclip" size={16} />
-                <span className="chat-attach-tooltip">Attach a document</span>
-              </label>
-              <select id="chat-file" value={documentId} onChange={(event) => setDocumentId(event.target.value)} disabled={!active || sending} aria-label="Attach a document">
-                <option value="">No file</option>
-                {docs.map((doc) => <option key={doc.id} value={doc.id}>{doc.filename}</option>)}
-              </select>
+                <span>Attach files{documentIds.length ? ` · ${documentIds.length} selected` : ''}</span>
+              </button>
+              <small className="chat-access-note">People can open each file only if Company permissions allow it.</small>
+              <button
+                type="submit"
+                className="chat-send"
+                aria-label={sending ? 'Sending message' : 'Send message'}
+                title={sending ? 'Sending…' : 'Send message'}
+                disabled={!active || sending || (!body.trim() && documentIds.length === 0)}
+              >
+                {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="Send" size={17} />}
+              </button>
             </div>
-            <button
-              type="submit"
-              className="chat-send"
-              aria-label={sending ? 'Sending message' : 'Send message'}
-              title={sending ? 'Sending…' : 'Send message'}
-              disabled={!active || sending || (!body.trim() && !documentId)}
-            >
-              {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="Send" size={17} />}
-            </button>
+            {documentPickerOpen && (
+              <section className="chat-document-picker" id="chat-document-picker" aria-label="Choose Company files to link">
+                <label className="chat-document-search">
+                  <span>Search documents by name or folder</span>
+                  <input
+                    type="search"
+                    value={documentSearch}
+                    onChange={(event) => setDocumentSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.preventDefault();
+                      if (event.key === 'Escape') setDocumentPickerOpen(false);
+                    }}
+                    placeholder="Search readable files…"
+                    disabled={sending}
+                  />
+                </label>
+                <p className="muted small">This links existing Company documents. The files stay in Documents, and access is checked for each chat member.</p>
+                {selectedDocuments.length > 0 && (
+                  <div className="chat-document-selected" aria-label="Selected documents">
+                    {selectedDocuments.map((document) => (
+                      <span className="chat-document-chip" key={document.id}>
+                        {document.filename}
+                        <button type="button" aria-label={`Remove ${document.filename}`} onClick={() => setDocumentIds((current) => current.filter((id) => id !== document.id))}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {docs.length === 0 ? (
+                  <p className="chat-document-empty">No readable Company documents are available. Upload a file in Documents first.</p>
+                ) : documentSearchResults.total === 0 ? (
+                  <p className="chat-document-empty">No readable documents match that search.</p>
+                ) : (
+                  <div className="chat-document-results" aria-label="Readable Company documents">
+                    {documentSearchResults.documents.map((document) => {
+                      const checked = documentIds.includes(document.id);
+                      const atLimit = !checked && documentIds.length >= MAX_CHAT_DOCUMENT_LINKS;
+                      return (
+                        <label className="chat-document-option" key={document.id}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={sending || atLimit}
+                            onChange={() => {
+                              setError('');
+                              setDocumentIds((current) => toggleChatDocumentSelection(current, document.id));
+                            }}
+                          />
+                          <span><b>{document.filename}</b><small>{document.folder_path || document.source}</small></span>
+                        </label>
+                      );
+                    })}
+                    {documentSearchResults.hasMore && <p className="chat-document-empty">Showing {MAX_CHAT_DOCUMENT_RESULTS} matches. Add more search text to narrow the list.</p>}
+                  </div>
+                )}
+                <p className="chat-document-limit">Up to {MAX_CHAT_DOCUMENT_LINKS} files can be linked to one message.</p>
+              </section>
+            )}
             <div className="chat-compose-meta">
               {active && <small className="chat-keyboard-hint">Enter to send · Shift+Enter for a new line</small>}
               <small className="chat-footnote">Messages are stored encrypted. File access is checked again when each message is opened.</small>

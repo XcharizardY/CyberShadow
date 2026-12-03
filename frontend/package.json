@@ -31,5 +31,8 @@
   },
   "allowScripts": {
     "electron@45.4.1": true
+  },
+  "overrides": {
+    "tar": "^8.1.0"
   }
 }

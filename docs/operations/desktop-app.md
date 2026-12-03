@@ -16,7 +16,7 @@ For local development, `npm run desktop:dev` starts Electron and the Python serv
 
 On a new installation, choose **Use Personal workspace on this computer** to create a local Personal account, or enter the HTTPS address your company administrator shared. In an existing installation, choose **Workspace → Connect to a Company server…**. The app shows the Connect, Sign in, and Ready steps and checks that the server identifies as a Company workspace before saving its address. If the check fails, the address remains available to correct and retry. Each employee signs in with a username and password created by the Company administrator; account recovery also goes through the administrator. Public Company self-sign-up is disabled by default. After successful sign-in, the app opens the workspace. Choose **Workspace → Use local workspace on this computer** to return to that installation's Personal data.
 
-For a shared server, follow [Shared Company workspace](company-server.md). The app itself does not expose a LAN port. Company sign-in uses a secure HttpOnly cookie between the desktop app and the HTTPS API, with a fixed app-origin allowlist and origin checks on cookie-authenticated writes. The API does not enable interactive web docs or serve the React interface.
+For a shared server, follow [Shared Company workspace](company-server.md). The app itself does not expose a LAN port, and it never opens an external browser. Company sign-in uses a secure HttpOnly cookie between the desktop app and the HTTPS API, with a fixed app-origin allowlist and origin checks on cookie-authenticated writes. The Company server does not enable interactive web docs or serve the React interface; the installed app renders its own bundled interface.
 
 ## Limits
 

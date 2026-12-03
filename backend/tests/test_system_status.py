@@ -24,7 +24,6 @@ def failing(message):
 def test_local_mode_reports_the_providers_actually_in_use():
     status = describe_deployment(Settings(mode="LOCAL", ollama_url="http://localhost:11434"), provider("ollama", "nomic-embed-text"), provider("ollama", "llama3.2:3b"))
     assert status == {"mode": "LOCAL", "workspace_type": "PERSONAL", "desktop_company_setup_available": False, "local_enforced": True, "external_ai_enabled": False,
-                      "web_access_enabled": False,
                       "embedding": {"provider": "ollama", "model": "nomic-embed-text"}, "llm": {"provider": "ollama", "model": "llama3.2:3b"}, "model_endpoint_host": "localhost"}
 
 
@@ -117,7 +116,7 @@ def test_any_signed_in_role_can_read_the_status(api):
     response = api.client.get("/api/v1/system/status", headers=api.headers)
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"mode", "workspace_type", "desktop_company_setup_available", "local_enforced", "external_ai_enabled", "web_access_enabled", "embedding", "llm", "model_endpoint_host"}
+    assert set(body) == {"mode", "workspace_type", "desktop_company_setup_available", "local_enforced", "external_ai_enabled", "embedding", "llm", "model_endpoint_host"}
     assert body["mode"] == get_settings().mode.value and body["embedding"]["provider"] == "deterministic-test"
 
 

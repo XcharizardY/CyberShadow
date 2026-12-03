@@ -317,6 +317,24 @@ def _add_chat_message_mutation_metadata(connection: Connection) -> None:
             connection.execute(text(statement))
 
 
+def _backfill_chat_message_documents(connection: Connection) -> None:
+    """Preserve the existing single-document chat link in the new ordered link tables."""
+    # Join the document table so an old row that points at a deleted document cannot abort the
+    # migration on a foreign-key violation; the read path already omits links it cannot resolve.
+    connection.execute(text(
+        "INSERT OR IGNORE INTO chat_message_documents (message_id, document_id, position) "
+        "SELECT message.id, message.document_id, 0 FROM chat_messages AS message "
+        "JOIN documents AS document ON document.id = message.document_id "
+        "WHERE message.document_id IS NOT NULL"
+    ))
+    connection.execute(text(
+        "INSERT OR IGNORE INTO direct_chat_message_documents (message_id, document_id, position) "
+        "SELECT message.id, message.document_id, 0 FROM direct_chat_messages AS message "
+        "JOIN documents AS document ON document.id = message.document_id "
+        "WHERE message.document_id IS NOT NULL"
+    ))
+
+
 def apply_migrations(engine: Engine) -> None:
     metadata = MetaData()
     versions = Table("schema_migrations", metadata, Column("version", String(64), primary_key=True), Column("applied_order", Integer, nullable=False))
@@ -385,6 +403,10 @@ def apply_migrations(engine: Engine) -> None:
             Base.metadata.tables["company_invitation_groups"],
         ], None))
         migrations.append(("028_chat_message_mutations", [], _add_chat_message_mutation_metadata))
+        migrations.append(("029_chat_message_documents", [
+            Base.metadata.tables["chat_message_documents"],
+            Base.metadata.tables["direct_chat_message_documents"],
+        ], _backfill_chat_message_documents))
         for ordinal, (version, tables, step) in enumerate(migrations, 1):
             if version in applied: continue
             for table in tables: table.create(connection, checkfirst=True)

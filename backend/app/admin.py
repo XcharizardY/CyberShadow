@@ -521,6 +521,7 @@ def delete_group(group_id: int, request: Request, db: Session = Depends(get_db),
     if chat is not None:
         db.query(ChatMessage).filter_by(chat_id=chat.id).delete(synchronize_session=False)
         db.delete(chat)
+        db.flush()  # Delete the chat before its group; the group's FK cascade would otherwise race the ORM delete.
     db.query(DocumentACL).filter_by(group_id=group.id).delete()  # do not rely on database-level cascades
     db.query(FolderACL).filter_by(group_id=group.id).delete()
     db.delete(group)

@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import QueuePool
 from .config import get_settings
 
 
@@ -49,7 +50,13 @@ def _engine():
         except ImportError as exc:
             raise RuntimeError("Whole-database encryption is enabled, but the sqlcipher3 driver is unavailable; install backend requirements") from exc
         url = URL.create("sqlite+pysqlcipher", username="", password=settings.sqlite_encryption_secret, database=parsed.database)
-    created = create_engine(url, connect_args={"check_same_thread": False} if is_sqlite else {})
+        # The pysqlcipher dialect defaults to SingletonThreadPool, which closes an arbitrary connection once more than
+        # five thread identities exist. The API runs sync endpoints and indexing jobs on a worker pool, so that default
+        # can close a connection another request is using (or crash inside SQLCipher). QueuePool keeps every checked-out
+        # connection with a single borrower, while check_same_thread=False lets it move between worker threads.
+        created = create_engine(url, poolclass=QueuePool, connect_args={"check_same_thread": False})
+    else:
+        created = create_engine(url, connect_args={"check_same_thread": False} if is_sqlite else {})
     enable_sqlite_foreign_keys(created)
     return created
 
