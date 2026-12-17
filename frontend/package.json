@@ -27,7 +27,7 @@
     "@vitejs/plugin-react": "6.1.1",
     "electron": "^45.4.1",
     "typescript": "7.0.2",
-    "vite": "8.3.6"
+    "vite": "8.4.4"
   },
   "allowScripts": {
     "electron@45.4.1": true
