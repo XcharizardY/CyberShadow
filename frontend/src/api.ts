@@ -5,7 +5,13 @@ import type {
   SecurityAskResponse,
   SecurityAssetDetail,
   SecurityFeedback,
+  SecurityFeedbackQueue,
+  SecurityFeedbackRating,
   SecurityFeedbackRequest,
+  SecurityFeedbackReviewRequest,
+  SecurityFeedbackReviewResult,
+  SecurityFeedbackStatus,
+  SecurityFeedbackSummary,
   SecurityCveDetail,
   SecurityFindingList,
   SecurityFindingWorkup,
@@ -161,6 +167,41 @@ export function askSecurity(payload: SecurityAskRequest, signal?: AbortSignal): 
 /** Rate one answer the caller owns. Absent, malformed and foreign answer ids all return 404. */
 export function submitSecurityFeedback(payload: SecurityFeedbackRequest): Promise<SecurityFeedback> {
   return call('/api/v1/security/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type SecurityFeedbackQueueQuery = {
+  status?: 'open' | SecurityFeedbackStatus;
+  rating?: SecurityFeedbackRating | '';
+  limit?: number;
+  offset?: number;
+};
+
+/** Administrator-only aggregate counts; comments and review notes are never included. */
+export function securityFeedbackSummary(): Promise<SecurityFeedbackSummary> {
+  return call('/api/v1/security/feedback/summary');
+}
+
+/** Administrator-only paged review queue, newest first, including comments and review notes. */
+export function securityFeedbackReviewQueue(
+  params: SecurityFeedbackQueueQuery = {},
+): Promise<SecurityFeedbackQueue> {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+  }
+  return call('/api/v1/security/feedback/review?' + search.toString());
+}
+
+/** Apply one review transition. The server owns the transition table and refuses terminal rewrites with 409. */
+export function reviewSecurityFeedback(
+  feedbackId: number,
+  payload: SecurityFeedbackReviewRequest,
+): Promise<SecurityFeedbackReviewResult> {
+  return call(`/api/v1/security/feedback/${feedbackId}/review`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

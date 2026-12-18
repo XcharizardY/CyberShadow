@@ -15,13 +15,15 @@ LAYERS = {
     "app.db": 1, "app.storage_crypto": 1,
     "app.models": 2,
     "app.rag": 3, "app.prompt_safety": 3, "app.evidence": 3, "app.embeddings": 3, "app.llm": 3, "app.pdf_worker": 3,                      # prompt assembly, extraction and model providers
-    "app.services": 4, "app.services.audit": 4, "app.services.authorization": 4, "app.services.accounts": 4, "app.services.document_changes": 4, "app.services.security_authorization": 4, "app.services.security_risk": 4, "app.services.security_triage": 4, "app.services.security_documents": 4, "app.services.security_import": 4, "app.services.security_queries": 4, "app.services.security_export": 4, "app.services.security_tools": 4, "app.services.security_answers": 4, "app.services.security_feedback": 4, "app.services.firewall_log": 4, "app.services.firewall_import": 4, "app.services.firewall_queries": 4, "app.services.firewall_alerts": 4, "app.services.retrieval": 4, "app.services.status": 4, "app.services.login_throttle": 4, "app.services.ai_keys": 4, "app.services.tools": 4, "app.services.agent": 4, "app.services.user_files": 4, "app.services.client_ip": 4, "app.services.chat_read_state": 4, "app.services.company_setup": 4,
+    "app.services": 4, "app.services.audit": 4, "app.services.authorization": 4, "app.services.accounts": 4, "app.services.document_changes": 4, "app.services.security_authorization": 4, "app.services.security_risk": 4, "app.services.security_triage": 4, "app.services.security_documents": 4, "app.services.security_import": 4, "app.services.security_queries": 4, "app.services.security_export": 4, "app.services.security_tools": 4, "app.services.security_answers": 4, "app.services.security_feedback": 4, "app.services.firewall_log": 4, "app.services.firewall_import": 4, "app.services.firewall_queries": 4, "app.services.firewall_alerts": 4, "app.services.retrieval": 4, "app.services.status": 4, "app.services.login_throttle": 4, "app.services.ai_keys": 4, "app.services.tools": 4, "app.services.agent": 4, "app.services.local_folders": 4, "app.services.text_edits": 4, "app.services.user_files": 4, "app.services.client_ip": 4, "app.services.chat_read_state": 4, "app.services.company_setup": 4,
     "app.security": 5, "app.ingestion": 5, "app.migrations": 5,           # use services and providers
     "app.indexing": 6,                                                    # background jobs over ingestion
     "app.auth_api": 7, "app.admin": 7, "app.chat": 7, "app.mcp_server": 7, "app.security_api": 7, "app.firewall_api": 7,  # interfaces; must not import each other
+    "app.admission": 7,                                                   # ASGI admission middleware; interface concern
     "app.main": 8,                                                        # HTTP entry point, composes the rest
     "app.desktop_server": 8,                                               # desktop entry point; launches the HTTP app on loopback
     "app.purge": 8,                                                       # operator entry point; not imported by the app
+    "app.init_db": 8,                                                     # operator entry point; creates and migrates a database
 }
 SAME_LAYER_ALLOWED = {3, 4}
 WEB_FRAMEWORKS = {"fastapi", "starlette"}

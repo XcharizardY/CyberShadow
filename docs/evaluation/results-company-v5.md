@@ -1,5 +1,17 @@
 # Company V5 results
 
+> **This split is no longer held out.** The procurement-threshold parser, the compound NDA composer and several prompt
+> experiments were chosen after reading its failures. Tables below keep the historical label “held-out”, but those
+> figures are development evidence, not evidence of generalisation. Retest the changes on `company_v6`, the sealed
+> `company_v7` calibration/heldout split, and a freshly authored procurement/compound set before counting a gain.
+>
+> **Validation still owed:** run the current system and the version without the procurement parser and compound composer
+> on `company_v6` and on the `company_v7` calibration split, recording both as regression evidence (neither set contains
+> the tuned shapes). A new frozen set must include procurement-threshold and compound-NDA questions authored before the
+> rules are changed, with its sample size, commands and success rule recorded in advance. Only one final run on its
+> untouched split counts; failures go back to calibration, not into another rule tuned on that split. Until those runs
+> exist, report the parser and composer as fitting the observed shapes, not as a measured general gain.
+
 ## Run
 
 - Report: [company_v5_ollama_hybrid_latest.json](../../evaluation/reports/company_v5_ollama_hybrid_latest.json)
@@ -79,5 +91,7 @@ A fresh full run of the expanded heldout split completed on 2026-10-28 using the
 | Average generation latency | 13.57s |
 
 All four added compound questions were answered correctly with their expected documents retrieved, citations linked, and evidence visible to the model. Compared with the pre-expansion 61-question report, all 61 shared cases had unchanged answer correctness, no-answer correctness, citation correctness, and model-visible evidence. The additional four answerable questions scored 4/4. This remains a small synthetic set; the added cases extend policy-composition coverage but do not establish a reliable population-level accuracy gain.
+
+Prompt experiments on this development set traded false answers for false refusals roughly one-for-one. Do not continue prompt tuning for the remaining no-answer failures; record them as a limitation and evaluate a different model or non-prompt guard only on calibration data before an untouched check.
 
 The focused three-repeat follow-up found stable outputs on both no-answer misses. `v5-nearmiss-privacy-fee` repeatedly said that no fee was mentioned in the retrieved document; this is a document-scoped abstention, not a claim that the request is free. The old phrase-based abstention heuristic failed to recognize that wording, so the heuristic and its regression tests were corrected and the saved report was rescored without changing any model output or the canonical 17/19 exact-refusal metric. The corrected phrase-based signal is 18/19 overall and 1/2 on the two targeted cases. `v4-irrelevant-4` repeatedly gave a Spanish translation absent from company evidence; that remains a genuine grounding failure. Repeat report: [selected abstention-boundary summary](../../evaluation/reports/repeated/company_v5_ollama_hybrid_selected_20261028T094340Z/summary.json).

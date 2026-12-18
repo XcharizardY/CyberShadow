@@ -110,8 +110,9 @@ def test_an_approval_expires():
         verify_action(SECRET, token, 7, "create_file", ARGS, now=1601)
 
 
-def test_only_one_tool_can_write():
-    assert [name for name, spec in TOOLS.items() if spec.writes] == ["create_file"]
+def test_only_writing_tools_propose():
+    assert [name for name, spec in TOOLS.items() if spec.writes] == ["create_file", "edit_file"]
+    assert [name for name, spec in TOOLS.items() if spec.writes and name != "edit_file"] == ["create_file"]
 
 
 # --- the loop -----------------------------------------------------------------------------------------------

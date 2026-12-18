@@ -407,6 +407,7 @@ def apply_migrations(engine: Engine) -> None:
             Base.metadata.tables["chat_message_documents"],
             Base.metadata.tables["direct_chat_message_documents"],
         ], _backfill_chat_message_documents))
+        migrations.append(("030_local_folder_grants", [Base.metadata.tables["local_folder_grants"], Base.metadata.tables["approval_nonces"]], None))
         for ordinal, (version, tables, step) in enumerate(migrations, 1):
             if version in applied: continue
             for table in tables: table.create(connection, checkfirst=True)

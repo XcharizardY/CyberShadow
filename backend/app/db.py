@@ -13,6 +13,35 @@ class Base(DeclarativeBase):
 
 
 SQLITE_BUSY_TIMEOUT_MS = 30_000
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def resolve_database_url(database_url: str, *, initialize: bool = False, root: Path | None = None) -> str:
+    """Resolve relative SQLite paths against the checkout and refuse to create a missing database by accident.
+
+    Relative paths in configuration are anchored to the project root, not the process working directory, so starting
+    uvicorn from backend/ cannot open or create a second database under backend/data. A missing on-disk file is an
+    error unless the caller explicitly opted into initialization.
+    """
+    parsed = make_url(database_url)
+    if parsed.get_backend_name() != "sqlite":
+        return database_url
+    database = parsed.database
+    if not database or database == ":memory:" or database.startswith("file:"):
+        return database_url
+    path = Path(database).expanduser()
+    if not path.is_absolute():
+        path = ((root or PROJECT_ROOT) / path).resolve()
+    if not path.exists():
+        if not initialize:
+            raise RuntimeError(
+                f"Database file not found: {path}. Refusing to create a new empty database. "
+                "Check CYBERSHADOW_DATABASE_URL and the working directory; to create a first database deliberately, "
+                "run `python -m app.init_db` (or set CYBERSHADOW_INITIALIZE_DATABASE=1 for that startup only)."
+            )
+        path.parent.mkdir(parents=True, exist_ok=True)
+    resolved = parsed.set(database=str(path))
+    return resolved.render_as_string(hide_password=False)
 
 
 def enable_sqlite_foreign_keys(target) -> None:
@@ -37,11 +66,9 @@ def enable_sqlite_foreign_keys(target) -> None:
 
 def _engine():
     settings = get_settings()
-    url = settings.database_url
+    url = resolve_database_url(settings.database_url, initialize=settings.initialize_database)
     parsed = make_url(url)
     is_sqlite = parsed.get_backend_name() == "sqlite"
-    if is_sqlite and parsed.database and parsed.database != ":memory:" and not parsed.database.startswith("file:"):
-        Path(parsed.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
     if settings.sqlite_encryption_enabled:
         if parsed.query or not parsed.database or parsed.database == ":memory:" or parsed.database.startswith("file:"):
             raise RuntimeError("SQLCipher requires CYBERSHADOW_DATABASE_URL to be a regular on-disk SQLite path without URI options")

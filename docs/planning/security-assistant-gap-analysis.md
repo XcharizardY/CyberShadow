@@ -1,6 +1,6 @@
 # AI Security Assistant: gap analysis and roadmap
 
-Status: proposal, 2026-11-05; implementation status verified 2026-11-18.
+Status: proposal, 2026-11-05; implementation status verified 2026-12-17.
 Companion: [detailed implementation plan](security-assistant-implementation-plan.md). The detailed plan refines the
 schemas, estimates, and acceptance criteria here; where the two differ, the detailed plan is authoritative.
 
@@ -37,16 +37,17 @@ Do not start with fine-tuning, autonomous remediation, a SIEM replacement, or al
 
 ## Implementation status (2026-11-18)
 
-The original verdict above records why the work was sequenced this way. Phases 1-2 have since been implemented; the
-gap described in the assessment is closed for the MVP surface, and the remaining work is evaluation and pilot evidence,
-not new architecture.
+The original verdict above records why the work was sequenced this way. Phases 1-2 are implemented and Phase 3 is
+partially implemented: feedback capture, encrypted answer traces and the administrator-only review queue exist, while
+remediation recommendations and their approval workflow remain. The gap described in the assessment is narrowed for
+the MVP surface; the remaining work is remediation workflow, evaluation and pilot evidence.
 
 | Roadmap phase | State | Repository evidence |
 |---|---|---|
 | Phase 0: scope, contracts, evaluation | Engineering deliverables are in place: security-domain schema and migrations, ADR-022 to ADR-029, the frozen `security_v1` dataset and question set, and integrity tests. Sponsor/persona sign-off is not recorded in this repository. | `backend/app/models.py`, `backend/app/migrations.py`, `evaluation/datasets/security_v1/`, `docs/decisions/` |
 | Phase 1: read-only vulnerability Q&A | Implemented through SA1-13; SA1-14 demo/review outstanding. HTTP and MCP read paths share the authorization predicate; the deterministic fixture scores **45/45 answerable (100%)** after production risk seeding and the exact-identifier ranking fix. The real-model calibration report predates both changes. | `backend/app/services/security_queries.py`, `security_tools.py`, `security_answers.py`, `backend/app/security_api.py`, `backend/tests/test_security_integration.py`, `evaluation/security_run.py` |
 | Phase 2: scan summaries and prioritization | Implemented through SA2-8; SA2-9's ranking machinery is ready but awaits analyst labels. Risk queue, finding/asset/CVE workup, deterministic scan summary, triage and CSV export exist. SA2-10 heldout/repeats, SA2-11 pilot and SA2-12 go/no-go remain. | `backend/app/services/security_risk.py`, `security_queries.py`, `security_export.py`, `frontend/src/components/SecurityView.tsx`, `FindingsTable.tsx`, `AssetDetail.tsx`, `CveDetail.tsx`, `evaluation/security_rankings.py` |
-| Phase 3: remediation and feedback | Not started. | - |
+| Phase 3: remediation and feedback | Partially implemented: advisory/patch import and SA3-4..6 (feedback, encrypted answer traces, retention purge and the administrator-only review queue) exist; remediation recommendations, approval/export workflow and evaluation remain. | `backend/app/services/security_feedback.py`, `security_answers.py`, `frontend/src/components/SecurityFeedbackReview.tsx`, `SecurityAsk.tsx` |
 | Phase 4: alert triage and SIEM/EDR | Not started. The administrator-only firewall workspace (log import, deterministic detections, alert acknowledge/reopen) is adjacent telemetry tooling, not a SIEM/EDR connector. | `docs/decisions/029-firewall-telemetry-workspace.md` |
 | Phase 5: hardening and pilot | Not started. | - |
 
@@ -115,7 +116,7 @@ authorization.
 | SIEM/EDR integration | No connectors, credentials, sync cursors, normalization, or backpressure | Not implemented. Firewall log upload is a bounded file import, not a connector | Phase 4 (SA4-1..) |
 | Custom knowledge base | Documents, folders, revisions, ACLs, upload, search | Already implemented and reused for advisory/playbook/runbook text | Reuse; do not rebuild |
 | Report generator | No scheduled reports, templates, distribution, or report history | Unchanged; the risk-queue CSV is an export, not a report system | Later |
-| Feedback/training loop | No per-answer feedback capture, labeling queue, or model-improvement loop | Not implemented. The ranking label-file intake is evaluation-only | Phase 3 (SA3-4..6) |
+| Feedback/training loop | No per-answer feedback capture, labeling queue, or model-improvement loop | Implemented through SA3-6: per-answer ratings/reasons/comments, encrypted answer traces with retention purge, and an administrator-only paged review queue with audited transitions; no model-training loop | Calibration and pilot evidence (SA3-8/9) |
 | Asset inventory | No asset schema, ownership, criticality, or CMDB import | Implemented: assets and identifiers, folder ACL boundary, scanner upsert; no CMDB connector | Extend only for pilot needs |
 | CVE/NVD/MITRE data | No feed ingestion, versioning, deduplication, or provenance | Implemented: CVE/advisory/patch snapshot import with provenance and idempotency; no live NVD or MITRE sync | Keep snapshots; add a connector only if the pilot requires it |
 | Security-domain evaluation | No security QA set, CyberMetric integration, expert review, or red-team suite for advice | Implemented: frozen `security_v1` with calibration/heldout split, leak metrics and runner; heldout run outstanding | SA2-10; pilot evidence SA2-11 |
@@ -246,7 +247,9 @@ automatic action is taken.
 
 ### Phase 3: Remediation advisor and feedback loop (4-6 weeks)
 
-**Status (2026-11-18): not started.**
+**Status (2026-12-17): partially implemented. Advisory/patch import and SA3-4..6 (feedback capture, encrypted answer
+traces with retention purge, and the administrator-only review queue) exist; remediation recommendation and
+approval/export workflows, calibration and evaluation remain.**
 
 Deliverables:
 

@@ -433,7 +433,7 @@ export default function App() {
               if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') event.preventDefault();
             } : undefined}
           >
-            {!!user?.temporary_role && <p className="temporary-access-notice" role="status">Temporary access for {user.username}: file and assistant text is watermarked; app copy, download and print controls are disabled. Operating-system screenshots and direct API access cannot be fully blocked.</p>}
+            {!!user?.temporary_role && <p className="temporary-access-notice" role="status">Temporary access for {user.username}: text is watermarked and app copy, download and print controls are disabled. These controls deter casual sharing and identify the viewer; they cannot prevent screenshots, OCR, transcription or direct API use.</p>}
             {loadError && (
               <div className="alert alert-error" role="alert">
                 <span>{loadError}</span>

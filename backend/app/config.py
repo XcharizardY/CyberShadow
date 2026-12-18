@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     mode: DeploymentMode = DeploymentMode.LOCAL
     workspace_type: WorkspaceType | None = None
     database_url: str = "sqlite:///./data/cybershadow.db"
+    # A missing on-disk database is a startup error by default. First-run provisioning or the desktop shell must
+    # opt into creating a new file, so a mistyped path or a wrong working directory cannot silently make an empty store.
+    initialize_database: bool = False
     # SQLCipher encrypts the whole SQLite database, including metadata and pages beyond the content columns.
     sqlite_encryption_enabled: bool = False
     sqlite_encryption_secret: str = ""
@@ -102,6 +105,9 @@ class Settings(BaseSettings):
     answer_support_min_overlap: float = 0.5
     debug_llm_context: bool = False
     rate_limit_per_minute: int = 60
+    # Process-wide ceiling on simultaneous API requests. Rejections are immediate (503 with Retry-After), so slow
+    # model calls or uploads cannot accumulate an unbounded queue. Company runs one API process for a global cap.
+    max_concurrent_requests: int = 64
     # Failed-login throttle (services/login_throttle.py): per (client IP, username) and per client IP. 0 disables a limit.
     login_max_failures: int = 5
     login_ip_max_failures: int = 30
@@ -127,6 +133,13 @@ class Settings(BaseSettings):
     agent_approval_secret: str = ""
     agent_max_steps: int = 5
     agent_max_file_bytes: int = 100_000
+    # Local folder access for Personal workspaces: off by default. When enabled, the user can grant specific folder roots
+    # via the native OS picker, and the assistant may list, search, read, and propose edits within those grants.
+    agent_local_folders_enabled: bool = False
+    # Maximum number of folder grants per user (enforced by the service).
+    agent_local_folders_max_grants: int = 10
+    # Maximum file size the assistant may read or edit in a local grant (bytes).
+    agent_local_folders_max_file_bytes: int = 500_000
     # A finding whose last successful observation is older than this is reported as stale, never as current. The window
     # is deliberately short: a weekly scanner run must not leave a vanished finding looking live for a month.
     security_freshness_days: int = 14
@@ -221,6 +234,8 @@ class Settings(BaseSettings):
             raise ConfigurationError("CYBERSHADOW_ANSWER_TRACE_RETENTION_DAYS must be between 1 and 3650")
         if not 1 <= self.security_feedback_retention_days <= 3650:
             raise ConfigurationError("CYBERSHADOW_SECURITY_FEEDBACK_RETENTION_DAYS must be between 1 and 3650")
+        if not 1 <= self.max_concurrent_requests <= 4096:
+            raise ConfigurationError("CYBERSHADOW_MAX_CONCURRENT_REQUESTS must be between 1 and 4096")
         if not math.isfinite(self.pdf_parse_timeout_seconds) or not 1 <= self.pdf_parse_timeout_seconds <= 300:
             raise ConfigurationError("CYBERSHADOW_PDF_PARSE_TIMEOUT_SECONDS must be between 1 and 300")
         if not 256 <= self.pdf_parse_memory_mb <= 4096:
@@ -261,6 +276,13 @@ class Settings(BaseSettings):
                 raise ConfigurationError("CYBERSHADOW_AGENT_TOOLS_ENABLED requires its own CYBERSHADOW_AGENT_APPROVAL_SECRET outside LOCAL mode: at least 32 random characters and different from CYBERSHADOW_JWT_SECRET")
             if self.mode == DeploymentMode.LOCAL and not self.agent_approval_secret:
                 logger.warning("CYBERSHADOW_AGENT_APPROVAL_SECRET is not set; LOCAL mode derives approvals from the JWT secret, which must be replaced together")
+        if self.agent_local_folders_enabled:
+            if self.effective_workspace_type != WorkspaceType.PERSONAL:
+                raise ConfigurationError("CYBERSHADOW_AGENT_LOCAL_FOLDERS_ENABLED is only available in PERSONAL workspaces")
+            if not 1 <= self.agent_local_folders_max_grants <= 50:
+                raise ConfigurationError("CYBERSHADOW_AGENT_LOCAL_FOLDERS_MAX_GRANTS must be between 1 and 50")
+            if not 1024 <= self.agent_local_folders_max_file_bytes <= 10 * 1024 * 1024:
+                raise ConfigurationError("CYBERSHADOW_AGENT_LOCAL_FOLDERS_MAX_FILE_BYTES must be between 1024 and 10MB")
         if self.session_cookie_secure is False and self.mode != DeploymentMode.LOCAL:
             raise ConfigurationError("CYBERSHADOW_SESSION_COOKIE_SECURE must not be disabled outside LOCAL mode; session cookies could cross a plaintext network")
 

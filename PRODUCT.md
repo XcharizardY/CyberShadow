@@ -34,6 +34,7 @@ Used as a Windows desktop app. Personal data stays on the current computer; Comp
 - The interface must remain usable offline and respect reduced-motion preferences.
 - Uploads, table pages and query results are bounded by the server; the interface must present those limits honestly.
 - The assistant has no web-search or page-reading tools. It must never open a browser, fetch a public page or send company content to a search service.
+- In Personal workspaces with local folder access enabled, the assistant can touch only folders explicitly granted through the native folder picker; it cannot run shell commands or create, delete or rename files, and Company workspaces have no local filesystem tools. Local edits always show a complete diff and require one-time approval.
 
 ## Brand Commitments
 

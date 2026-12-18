@@ -33,7 +33,7 @@ def test_sqlalchemy_engine_creates_encrypted_database_and_rejects_wrong_key(monk
     database_path = tmp_path / "orm-encrypted.db"
     database_url = URL.create("sqlite", database=str(database_path)).render_as_string(hide_password=False)
     key = "sqlalchemy-database-test-key-" + "x" * 40
-    settings = Settings(database_url=database_url, sqlite_encryption_enabled=True, sqlite_encryption_secret=key,
+    settings = Settings(database_url=database_url, initialize_database=True, sqlite_encryption_enabled=True, sqlite_encryption_secret=key,
                         storage_encryption_enabled=True, storage_encryption_secret="content-encryption-test-key-" + "z" * 40)
     monkeypatch.setattr(db_module, "get_settings", lambda: settings)
     monkeypatch.setattr(migrations_module, "get_settings", lambda: settings)

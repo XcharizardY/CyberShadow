@@ -784,7 +784,16 @@ comment is encrypted with a row-bound `security_feedback.comment` domain and nev
 encrypted with its own domain and is never copied to audit. Audit actions are `security_feedback` and
 `security_feedback_review`; targets contain the feedback id and the rating or review status only. The answer card in
 `SecurityAsk.tsx` adds rating buttons, an optional reason for non-useful ratings, an optional 2,000-character comment,
-and a recorded/error state; the admin review queue UI remains SA3-6.
+and a recorded/error state.
+
+**Implementation status (SA3-6).** The administrator-only `Review` section in `SecurityView.tsx` (rendered by
+`SecurityFeedbackReview.tsx`) loads workspace totals and the paged feedback queue from `GET /feedback/summary` and
+`GET /feedback/review`. It supports open/new/reviewing/resolved/dismissed and rating filters, loading/empty/error
+states, explicit `Load more` paging, optional 2,000-character notes (omitted when blank so a saved note is preserved),
+and the server-owned transitions; Dismiss uses a two-step inline confirmation because it is terminal. Stale responses
+are discarded, and any recorded transition or `409`/`404` refreshes both the queue and summary from the server. Feedback
+rows show the comment, rating, reason, status, reviewer and time, review note, and answer trace id; every read and
+write remains administrator-only on the server.
 
 **Implementation status (SA3-5).** `POST /ask` now persists a `security_answer_traces` row after composition and returns
 its id as `answer_id` (the response field is `null` only if a future caller deliberately skips tracing). The trace stores
@@ -1835,9 +1844,10 @@ Exit criteria:
 - Feedback is captured without leaking content into audit.
 - Analysts accept the recommendation format in review.
 
-SA3-4 and SA3-5 are implemented: feedback storage, submission, aggregate summary and admin review; encrypted answer
-traces with typed citation/tool projections; and audited startup/CLI purging. The admin review queue UI is SA3-6, and
-the remaining Phase 3 tasks are the remediation workflow and its evaluation.
+SA3-4, SA3-5 and SA3-6 are implemented: feedback storage, submission, aggregate summary and admin review; encrypted
+answer traces with typed citation/tool projections; audited startup/CLI purging; and the administrator-only feedback
+review queue UI with filters, notes, paging and audited transitions. The remaining Phase 3 tasks are the remediation
+workflow and its evaluation.
 
 ### 18.6 Phase 4: Alert triage and SIEM/EDR integration (weeks 21-27)
 

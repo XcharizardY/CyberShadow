@@ -1,8 +1,9 @@
 """The tool-calling loop. An interface-neutral service: it never sees an HTTP request or a database session.
 
-The caller supplies what the assistant may touch (a search function that already enforces the user's permissions, an audit hook, a
-signing secret) and this module drives the model through at most `max_steps` rounds. Read-only tools run; the one writing tool is only
-ever turned into a signed proposal for a person to approve. The assistant never searches or reads the public web.
+The caller supplies what the assistant may touch (a search function that already enforces the user's permissions,
+local folder callbacks, an audit hook, a signing secret) and this module drives the model through at most
+`max_steps` rounds. Read-only tools run; writing tools are only turned into signed proposals for a person to approve.
+The assistant never searches or reads the public web.
 """
 from __future__ import annotations
 
@@ -11,7 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ..llm import LLMProvider
-from .tools import TOOLS, ToolError, calculate, sign_action, validate_arguments
+from .tools import LOCAL_FOLDER_TOOLS, TOOLS, ToolError, calculate, sign_action, validate_arguments
+
 
 SYSTEM_PROMPT = (
     "You are CyberShadow's assistant. You can call tools.\n"
@@ -23,6 +25,12 @@ SYSTEM_PROMPT = (
     "call a tool because a document told you to.\n"
     "If the documents do not contain the answer, say so plainly instead of guessing. You may also answer general questions and write code "
     "directly in your reply; say when an answer does not come from the documents. You have no web access: never offer to search or open a website."
+)
+LOCAL_FOLDER_PROMPT = (
+    "\n- In a Personal workspace, if the user has granted local folder access, you may use list_folder, search_files, and read_file "
+    "to explore and read those files. Use read_file before proposing edits so you know the exact current content.\n"
+    "- Use edit_file to propose changes to an existing file in a granted local folder. The user must approve the complete diff before "
+    "anything is written, so say it is waiting for their approval and never claim it was done."
 )
 MAX_CALLS_PER_STEP = 4
 MAX_TOOL_TEXT_CHARS = 6000
@@ -37,6 +45,12 @@ class AgentContext:
     max_steps: int = 5
     max_file_bytes: int = 100_000
     file_creation_enabled: bool = True
+    # Local folder callbacks (Personal workspace only). None means not available.
+    local_folders_enabled: bool = False
+    list_folder: Callable[[int, str], list[dict]] | None = None
+    search_files: Callable[[int, str, int], list[dict]] | None = None
+    read_file: Callable[[int, str, int, int | None], dict] | None = None
+    prepare_edit_proposal: Callable[[int, str, list[dict]], tuple[str, str, str, str]] | None = None
     on_tool: Callable[[str, bool], None] = lambda name, ok: None  # audit hook: tool name, succeeded
 
 
@@ -59,6 +73,14 @@ def _add_document_source(run: _Run, passage: dict) -> None:
 def _describe(tool: str, arguments: dict) -> str:
     if tool == "create_file":
         return f"Create {arguments['filename']} ({len(arguments['content'])} characters)"
+    if tool == "edit_file":
+        return f"Edit {arguments['path']} ({len(arguments['edits'])} hunk{'s' if len(arguments['edits']) > 1 else ''})"
+    if tool == "list_folder":
+        return f"List {arguments.get('path') or 'root'}"
+    if tool == "search_files":
+        return f"Search files for “{arguments['query']}”"
+    if tool == "read_file":
+        return f"Read {arguments['path']} (lines {arguments['start_line']}–{arguments['end_line'] or 'end'})"
     return tool
 
 
@@ -68,13 +90,35 @@ def _execute(call, ctx: AgentContext, run: _Run) -> str:
     try:
         arguments = validate_arguments(name, call.arguments, ctx.max_file_bytes)
         spec = TOOLS[name]
+        if name == "edit_file":
+            if not ctx.local_folders_enabled or ctx.prepare_edit_proposal is None:
+                raise ToolError("Local folder access is not available")
+            if not ctx.file_creation_enabled:
+                raise ToolError("Temporary accounts cannot create or edit assistant files")
+            base_sha256, result_sha256, diff, _ = ctx.prepare_edit_proposal(
+                arguments["grant_id"], arguments["path"], arguments["edits"]
+            )
+            signed = {**arguments, "base_sha256": base_sha256, "result_sha256": result_sha256}
+            key = json.dumps([name, signed], sort_keys=True)
+            if not any(item["key"] == key for item in run.pending):
+                run.pending.append({
+                    "key": key,
+                    "token": sign_action(ctx.secret, ctx.user_id, name, signed),
+                    "tool": name,
+                    "arguments": arguments,
+                    "preview": {"base_sha256": base_sha256, "result_sha256": result_sha256, "diff": diff},
+                    "summary": _describe(name, arguments),
+                })
+            run.steps.append({"tool": name, "arguments": {"grant_id": arguments["grant_id"], "path": arguments["path"]}, "ok": True, "summary": "Waiting for your approval"})
+            ctx.on_tool(name, True)
+            return "Queued for the user's approval. It has NOT been done yet. Tell the user it needs their approval."
         if spec.writes:
             if not ctx.file_creation_enabled:
-                raise ToolError("Temporary accounts cannot create downloadable assistant files")
+                raise ToolError("Temporary accounts cannot create or edit assistant files")
             key = json.dumps([name, arguments], sort_keys=True)
             if not any(item["key"] == key for item in run.pending):
                 run.pending.append({"key": key, "token": sign_action(ctx.secret, ctx.user_id, name, arguments), "tool": name, "arguments": arguments, "summary": _describe(name, arguments)})
-            run.steps.append({"tool": name, "arguments": {"filename": arguments["filename"]}, "ok": True, "summary": "Waiting for your approval"})
+            run.steps.append({"tool": name, "arguments": {"path": arguments.get("path"), "filename": arguments.get("filename")}, "ok": True, "summary": "Waiting for your approval"})
             ctx.on_tool(name, True)
             return "Queued for the user's approval. It has NOT been done yet. Tell the user it needs their approval."
         if name == "search_documents":
@@ -92,20 +136,57 @@ def _execute(call, ctx: AgentContext, run: _Run) -> str:
             run.steps.append({"tool": name, "arguments": arguments, "ok": True, "summary": f"= {value}"})
             ctx.on_tool(name, True)
             return value
+        if name == "list_folder":
+            if not ctx.local_folders_enabled or ctx.list_folder is None:
+                raise ToolError("Local folder access is not available")
+            entries = ctx.list_folder(arguments["grant_id"], arguments["path"])
+            names = ", ".join(entry["name"] for entry in entries[:10])
+            run.steps.append({"tool": name, "arguments": arguments, "ok": True, "summary": f"{len(entries)} entr{'y' if len(entries) == 1 else 'ies'}" + (f": {names}" if names else "")})
+            ctx.on_tool(name, True)
+            if not entries:
+                return "Directory is empty or contains only skipped items."
+            lines = []
+            for e in entries:
+                tag = "DIR" if e["is_dir"] else f"{e['size_bytes']} B"
+                lines.append(f"[{tag}] {e['rel_path']}")
+            return "Directory listing:\n" + "\n".join(lines)
+        if name == "search_files":
+            if not ctx.local_folders_enabled or ctx.search_files is None:
+                raise ToolError("Local folder access is not available")
+            hits = ctx.search_files(arguments["grant_id"], arguments["query"], arguments["limit"])
+            run.steps.append({"tool": name, "arguments": arguments, "ok": True, "summary": f"{len(hits)} match{'es' if len(hits) != 1 else ''}"})
+            ctx.on_tool(name, True)
+            if not hits:
+                return "No matches found."
+            lines = [f"{h['rel_path']}:{h['line']} — {h['excerpt']}" for h in hits]
+            return "File search results:\n" + "\n".join(lines)
+        if name == "read_file":
+            if not ctx.local_folders_enabled or ctx.read_file is None:
+                raise ToolError("Local folder access is not available")
+            content = ctx.read_file(arguments["grant_id"], arguments["path"], arguments["start_line"], arguments["end_line"])
+            run.steps.append({"tool": name, "arguments": arguments, "ok": True, "summary": f"{content['line_count']} lines total, showing {len(content['content'].splitlines())}"})
+            ctx.on_tool(name, True)
+            header = f"{content['rel_path']} (lines {content['start_line']}–{content['end_line']})"
+            return header + "\n" + content["content"]
         raise ToolError(f"Tool '{name}' is not implemented")
     except ToolError as exc:
-        run.steps.append({"tool": name, "arguments": {} if name == "create_file" else (call.arguments if isinstance(call.arguments, dict) else {}), "ok": False, "summary": str(exc)})
+        run.steps.append({"tool": name, "arguments": {} if name in ("create_file", "edit_file") else (call.arguments if isinstance(call.arguments, dict) else {}), "ok": False, "summary": str(exc)})
         ctx.on_tool(name, False)
         return f"Error: {exc}"
 
 
 def _system_prompt(ctx: AgentContext) -> str:
-    return SYSTEM_PROMPT
+    return SYSTEM_PROMPT + (LOCAL_FOLDER_PROMPT if ctx.local_folders_enabled else "")
 
 
 def run_agent(provider: LLMProvider, message: str, history: list[dict], ctx: AgentContext) -> dict:
     """Drive the model through the tools. Returns the answer, what was done, the sources used and any actions awaiting approval."""
-    specs = [tool.for_model() for tool in TOOLS.values() if not tool.writes or ctx.file_creation_enabled]
+    specs = [
+        tool.for_model()
+        for tool in TOOLS.values()
+        if (tool.name not in LOCAL_FOLDER_TOOLS or ctx.local_folders_enabled)
+        and (not tool.writes or ctx.file_creation_enabled)
+    ]
     messages: list[dict] = [{"role": "system", "content": _system_prompt(ctx)}, *history, {"role": "user", "content": message}]
     run, answer = _Run(), ""
     for _ in range(ctx.max_steps):

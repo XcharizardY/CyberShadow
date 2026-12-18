@@ -223,6 +223,19 @@ ipcMain.handle('company-connect:personal', async (event) => {
   return true;
 });
 
+ipcMain.handle('local-folders:pick', async (event) => {
+  if (event.sender !== appWindow?.webContents || desktopWorkspaceType() !== 'PERSONAL') throw new Error('Not available');
+  const { dialog } = require('electron');
+  const result = await dialog.showOpenDialog(appWindow, {
+    title: 'Choose a folder for the assistant to access',
+    properties: ['openDirectory', 'createDirectory'],
+    buttonLabel: 'Grant access',
+    message: 'The assistant will be able to list, search, read, and propose edits to files in this folder and its subfolders.',
+  });
+  if (result.canceled || !result.filePaths.length) return { canceled: true };
+  return { canceled: false, path: result.filePaths[0] };
+});
+
 // Keep operating-system launch variables needed by Python while dropping unrelated parent secrets.
 function childEnvironment() {
   const inherited = {};
@@ -308,6 +321,7 @@ async function openLocalWorkspace() {
   const port = await unusedPort();
   apiOrigin = `http://127.0.0.1:${port}`;
   startupToken = crypto.randomBytes(32).toString('base64url');
+  const databasePath = path.join(app.getPath('userData'), 'cybershadow.db');
   const launch = serverCommand(port);
   serverProcess = spawn(launch.command, launch.args, {
     cwd: launch.cwd,
@@ -316,6 +330,7 @@ async function openLocalWorkspace() {
       ...launch.env,
       CYBERSHADOW_MODE: 'LOCAL',
       CYBERSHADOW_WORKSPACE_TYPE: desktopWorkspaceType(),
+      ...(desktopWorkspaceType() === 'PERSONAL' ? { CYBERSHADOW_AGENT_LOCAL_FOLDERS_ENABLED: '1' } : {}),
       // Provider redirects target hosted callback URLs and are not supported inside this desktop shell.
       CYBERSHADOW_PUBLIC_URL: '',
       CYBERSHADOW_GOOGLE_CLIENT_ID: '',
@@ -329,7 +344,10 @@ async function openLocalWorkspace() {
       CYBERSHADOW_DESKTOP_WORKSPACE_FILE: path.join(app.getPath('userData'), 'workspace-type'),
       CYBERSHADOW_JWT_SECRET: localSecrets(),
       CYBERSHADOW_DESKTOP_STARTUP_TOKEN: startupToken,
-      CYBERSHADOW_DATABASE_URL: `sqlite:///${path.join(app.getPath('userData'), 'cybershadow.db').replaceAll('\\', '/')}`,
+      // Only the explicit "use local workspace" action reaches this function. Initialize when the file does not
+      // exist yet; an existing workspace always opens without this one-time provisioning flag.
+      ...(!fs.existsSync(databasePath) ? { CYBERSHADOW_INITIALIZE_DATABASE: '1' } : {}),
+      CYBERSHADOW_DATABASE_URL: `sqlite:///${databasePath.replaceAll('\\', '/')}`,
       CYBERSHADOW_FRONTEND_DIST: app.isPackaged
         ? path.join(process.resourcesPath, 'desktop-payload', 'frontend')
         : path.resolve(__dirname, '..', 'dist'),

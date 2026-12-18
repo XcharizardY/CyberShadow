@@ -1,12 +1,13 @@
 """Tools the assistant may call, plus the checks that keep them safe. Standard library only.
 
-Three tools, in two kinds:
-  * read-only (search_documents, calculate): run immediately, always as the signed-in user.
-  * writing (create_file): never run on the model's say-so. The model can only PROPOSE the action; a person sees exactly what
+Tools in two kinds:
+  * read-only (search_documents, calculate, list_folder, search_files, read_file): run immediately, always as the signed-in user.
+  * writing (create_file, edit_file): never run on the model's say-so. The model can only PROPOSE the action; a person sees exactly what
     will happen and approves it. The approval is a signed token bound to the user, the tool and the exact arguments, so it cannot
     be forged, edited, replayed by another user, or used after it expires.
 
 Everything a tool returns, and everything inside a document, is untrusted text. Nothing here lets it trigger a write.
+Local folder tools (list_folder, search_files, read_file, edit_file) are only available in Personal workspaces with an explicit grant.
 """
 from __future__ import annotations
 
@@ -44,6 +45,15 @@ MAX_SEARCH_RESULTS = 5
 FILE_EXTENSIONS = (".txt", ".md", ".csv", ".json", ".yaml", ".yml", ".xml", ".html", ".css", ".js", ".ts", ".py", ".java", ".c", ".cpp", ".h", ".cs", ".go", ".rs", ".sql", ".toml", ".ini", ".log")
 # Shell and batch scripts are deliberately absent: a poisoned document could talk a user into approving one and running it.
 
+# Local folder tool limits (Personal workspace only)
+MAX_GRANT_ID = 10_000
+MAX_REL_PATH_CHARS = 500
+MAX_READ_LINES = 2000
+MAX_EDITS_PER_PROPOSAL = 20
+MAX_EDIT_TEXT_CHARS = 200_000
+
+LOCAL_FOLDER_TOOLS = frozenset({"list_folder", "search_files", "read_file", "edit_file"})
+
 TOOLS: dict[str, ToolSpec] = {
     "search_documents": ToolSpec(
         "search_documents",
@@ -59,6 +69,56 @@ TOOLS: dict[str, ToolSpec] = {
         "create_file",
         "Propose a new text or code file for the user. It is only created after the user approves it, so never say it already exists.",
         {"type": "object", "properties": {"filename": {"type": "string", "description": "A short file name with an extension, for example notes.md or script.py"}, "content": {"type": "string", "description": "The full text of the file"}}, "required": ["filename", "content"]},
+        writes=True,
+    ),
+    "list_folder": ToolSpec(
+        "list_folder",
+        "List a directory within a granted local folder (Personal workspace only). Returns names, types, and sizes.",
+        {"type": "object", "properties": {
+            "grant_id": {"type": "integer", "description": "The ID of the folder grant"},
+            "path": {"type": "string", "description": "Relative path within the grant (empty for root)"},
+        }, "required": ["grant_id"]},
+    ),
+    "search_files": ToolSpec(
+        "search_files",
+        "Search for text within files in a granted local folder (Personal workspace only). Returns matching lines with paths.",
+        {"type": "object", "properties": {
+            "grant_id": {"type": "integer", "description": "The ID of the folder grant"},
+            "query": {"type": "string", "description": "Text to search for"},
+            "limit": {"type": "integer", "description": "Maximum results (1-20)"},
+        }, "required": ["grant_id", "query"]},
+    ),
+    "read_file": ToolSpec(
+        "read_file",
+        "Read a file window from a granted local folder (Personal workspace only). Returns lines with line numbers.",
+        {"type": "object", "properties": {
+            "grant_id": {"type": "integer", "description": "The ID of the folder grant"},
+            "path": {"type": "string", "description": "Relative path to the file"},
+            "start_line": {"type": "integer", "description": "First line to return (1-indexed)"},
+            "end_line": {"type": "integer", "description": "Last line to return (inclusive, optional)"},
+        }, "required": ["grant_id", "path"]},
+    ),
+    "edit_file": ToolSpec(
+        "edit_file",
+        "Propose edits to an existing file in a granted local folder (Personal workspace only). The user must approve the diff before changes are written.",
+        {"type": "object", "properties": {
+            "grant_id": {"type": "integer", "description": "The ID of the folder grant"},
+            "path": {"type": "string", "description": "Relative path to the file"},
+            "edits": {
+                "type": "array",
+                "description": "List of {old_text, new_text} hunks. Each old_text must match exactly once.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "old_text": {"type": "string", "description": "Exact text to replace"},
+                        "new_text": {"type": "string", "description": "Replacement text"},
+                    },
+                    "required": ["old_text", "new_text"],
+                },
+                "minItems": 1,
+                "maxItems": 20,
+            },
+        }, "required": ["grant_id", "path", "edits"]},
         writes=True,
     ),
 }
@@ -89,7 +149,7 @@ def validate_arguments(tool: str, arguments: object, max_file_bytes: int) -> dic
         cleaned = {"query": _text(arguments, "query", MAX_QUERY_CHARS).strip()}
         limit = arguments.get("limit", 3)
         if isinstance(limit, str) and limit.strip().isdigit():
-            limit = int(limit)  # small models often send numbers as strings
+            limit = int(limit)
         if isinstance(limit, bool) or not isinstance(limit, int):
             raise ToolError("'limit' must be a whole number")
         cleaned["limit"] = max(1, min(limit, MAX_SEARCH_RESULTS))
@@ -105,6 +165,76 @@ def validate_arguments(tool: str, arguments: object, max_file_bytes: int) -> dic
         if "\x00" in content:
             raise ToolError("The file may not contain null characters")
         return {"filename": clean_filename(_text(arguments, "filename", MAX_FILENAME_CHARS)), "content": content}
+    if tool == "list_folder":
+        grant_id = arguments.get("grant_id")
+        if not isinstance(grant_id, int) or isinstance(grant_id, bool) or grant_id <= 0 or grant_id > MAX_GRANT_ID:
+            raise ToolError("Invalid grant_id")
+        path = arguments.get("path", "")
+        if not isinstance(path, str):
+            raise ToolError("'path' must be a string")
+        if len(path) > MAX_REL_PATH_CHARS:
+            raise ToolError(f"Path too long (max {MAX_REL_PATH_CHARS} characters)")
+        return {"grant_id": grant_id, "path": path.strip()}
+    if tool == "search_files":
+        grant_id = arguments.get("grant_id")
+        if not isinstance(grant_id, int) or isinstance(grant_id, bool) or grant_id <= 0 or grant_id > MAX_GRANT_ID:
+            raise ToolError("Invalid grant_id")
+        query = _text(arguments, "query", MAX_QUERY_CHARS).strip()
+        limit = arguments.get("limit", 10)
+        if isinstance(limit, str) and limit.strip().isdigit():
+            limit = int(limit)
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise ToolError("'limit' must be a whole number")
+        return {"grant_id": grant_id, "query": query, "limit": max(1, min(limit, 20))}
+    if tool == "read_file":
+        grant_id = arguments.get("grant_id")
+        if not isinstance(grant_id, int) or isinstance(grant_id, bool) or grant_id <= 0 or grant_id > MAX_GRANT_ID:
+            raise ToolError("Invalid grant_id")
+        path = _text(arguments, "path", MAX_REL_PATH_CHARS).strip()
+        start_line = arguments.get("start_line", 1)
+        if isinstance(start_line, str) and start_line.strip().isdigit():
+            start_line = int(start_line)
+        if isinstance(start_line, bool) or not isinstance(start_line, int) or start_line < 1:
+            raise ToolError("'start_line' must be a positive integer")
+        end_line = arguments.get("end_line")
+        if end_line is not None:
+            if isinstance(end_line, str) and end_line.strip().isdigit():
+                end_line = int(end_line)
+            if isinstance(end_line, bool) or not isinstance(end_line, int) or end_line < start_line:
+                raise ToolError("'end_line' must be an integer >= start_line")
+            if end_line - start_line + 1 > MAX_READ_LINES:
+                raise ToolError(f"Window too large (max {MAX_READ_LINES} lines)")
+        return {"grant_id": grant_id, "path": path, "start_line": start_line, "end_line": end_line}
+    if tool == "edit_file":
+        grant_id = arguments.get("grant_id")
+        if not isinstance(grant_id, int) or isinstance(grant_id, bool) or grant_id <= 0 or grant_id > MAX_GRANT_ID:
+            raise ToolError("Invalid grant_id")
+        path = _text(arguments, "path", MAX_REL_PATH_CHARS).strip()
+        edits = arguments.get("edits")
+        if not isinstance(edits, list) or not edits:
+            raise ToolError("'edits' must be a non-empty array")
+        if len(edits) > MAX_EDITS_PER_PROPOSAL:
+            raise ToolError(f"Too many edits (max {MAX_EDITS_PER_PROPOSAL})")
+        cleaned_edits = []
+        total_chars = 0
+        for i, edit in enumerate(edits):
+            if not isinstance(edit, dict):
+                raise ToolError(f"Edit {i} must be an object")
+            old_text = edit.get("old_text")
+            new_text = edit.get("new_text")
+            if not isinstance(old_text, str) or not isinstance(new_text, str):
+                raise ToolError(f"Edit {i}: old_text and new_text must be strings")
+            if not old_text:
+                raise ToolError(f"Edit {i}: old_text cannot be empty")
+            if old_text == new_text:
+                raise ToolError(f"Edit {i}: old_text and new_text are identical (no-op)")
+            if "\x00" in old_text or "\x00" in new_text:
+                raise ToolError(f"Edit {i}: null characters not allowed")
+            total_chars += len(old_text) + len(new_text)
+            if total_chars > MAX_EDIT_TEXT_CHARS:
+                raise ToolError(f"Edits are too large (max {MAX_EDIT_TEXT_CHARS} characters)")
+            cleaned_edits.append({"old_text": old_text, "new_text": new_text})
+        return {"grant_id": grant_id, "path": path, "edits": cleaned_edits}
     raise ToolError(f"Tool '{tool}' is not implemented")
 
 

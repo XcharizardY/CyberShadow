@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, defer, joinedload
 from .config import WorkspaceType, get_settings
 from .admin import router as admin_router
 from .auth_api import _utc_iso, client_ip, login_throttle, router as auth_router
+from .admission import AdmissionMiddleware, RequestGate
 from .chat import router as chat_router
 from .firewall_api import router as firewall_router
 from .security_api import router as security_router
@@ -30,7 +31,7 @@ from .ingestion import VALID_ROLES, extract_text, safe_filename
 from .indexing import fail_interrupted_jobs, run_upload_job
 from .migrations import apply_migrations
 from .llm import AI_PROVIDER_PRESETS, LLMProvider, LLMProviderError, OpenAICompatibleLLMProvider, get_llm_provider
-from .models import AuditEvent, Chunk, Document, DocumentChangeRequest, Folder, Group, IndexingJob, Source, User, UserAISetting
+from .models import AuditEvent, Chunk, Document, DocumentChangeRequest, Folder, Group, IndexingJob, LocalFolderGrant, ApprovalNonce, Source, User, UserAISetting
 from .rag import NO_CONTEXT_RESPONSE, Retrieved, build_messages, context_window, deterministic_procurement_nda_answer, deterministic_threshold_answer, is_no_context, quarantine_instructions
 from .evidence import closest_passage, unsupported_reason
 from .security import can_read_document, current_user, hash_password, require_role
@@ -46,8 +47,22 @@ from .services.retrieval import RetrievalError, retrieve as _retrieve
 from .services.security_documents import SecurityDocumentError, normalize_security_kind
 from .services.security_feedback import prune_security_history
 from .services.agent import AgentContext, run_agent
-from .services.tools import TOOLS, ToolError, validate_arguments, verify_action
+from .services.tools import LOCAL_FOLDER_TOOLS, TOOLS, ToolError, validate_arguments, verify_action
 from .services.user_files import delete_file as delete_user_file, get_file as get_user_file, list_files as list_user_files, save_file as save_user_file
+from .services.local_folders import (
+    list_grants as list_local_grants,
+    create_grant as create_local_grant,
+    revoke_grant as revoke_local_grant,
+    get_grant_root,
+    list_folder as local_list_folder,
+    search_files as local_search_files,
+    read_file as local_read_file,
+    prepare_edit_proposal as local_prepare_edit_proposal,
+    apply_file_edits as local_apply_file_edits,
+    ListEntry,
+    SearchHit,
+    FileContent,
+)
 
 
 logger = logging.getLogger("cybershadow.app")
@@ -172,6 +187,14 @@ app.add_middleware(
 )
 
 
+
+
+request_gate = RequestGate()
+app.add_middleware(
+    AdmissionMiddleware,
+    gate=request_gate,
+    limit_provider=lambda: get_settings().max_concurrent_requests,
+)
 
 
 @app.middleware("http")
@@ -524,16 +547,47 @@ class AgentRequest(BaseModel):
     history: list[AgentMessage] = Field(default_factory=list, max_length=20)
 
 
-class ApprovalArguments(BaseModel):
+class CreateFileArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
     filename: str = Field(min_length=1, max_length=100)
     content: str = Field(max_length=100_000)
 
 
+class EditHunk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    old_text: str = Field(min_length=1, max_length=200_000)
+    new_text: str = Field(max_length=200_000)
+
+
+class EditFileArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    grant_id: int = Field(ge=1, le=10_000)
+    path: str = Field(min_length=1, max_length=500)
+    edits: list[EditHunk] = Field(min_length=1, max_length=20)
+
+
 class ApprovalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=10, max_length=2000)
-    tool: Literal["create_file"]
-    arguments: ApprovalArguments
+    tool: Literal["create_file", "edit_file"]
+    arguments: CreateFileArguments | EditFileArguments
+    # The file hashes the person saw in the proposal. They are part of the signed payload for edit_file.
+    base_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    result_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def check_arguments_match_tool(self):
+        if self.tool == "create_file":
+            if not isinstance(self.arguments, CreateFileArguments):
+                raise ValueError("create_file requires CreateFileArguments")
+            if self.base_sha256 is not None or self.result_sha256 is not None:
+                raise ValueError("create_file does not take file hashes")
+        if self.tool == "edit_file":
+            if not isinstance(self.arguments, EditFileArguments):
+                raise ValueError("edit_file requires EditFileArguments")
+            if not self.base_sha256 or not self.result_sha256:
+                raise ValueError("edit_file requires base_sha256 and result_sha256")
+        return self
 
 
 def require_agent_enabled() -> None:
@@ -544,11 +598,65 @@ def file_summary(row) -> dict:
     return {"id": row.id, "filename": row.filename, "size_bytes": row.size_bytes, "created_at": _utc_iso(row.created_at)}
 
 
+def grant_summary(grant: LocalFolderGrant) -> dict:
+    return {"id": grant.id, "name": grant.name, "path": grant.path, "active": grant.active, "created_at": _utc_iso(grant.created_at)}
+
+
 @app.get("/api/v1/agent/tools")
 def agent_tools(user: User = Depends(current_user)):
     settings = get_settings()
-    tools = [t for t in TOOLS.values() if not t.writes or user.temporary_role is None]
-    return {"enabled": settings.agent_tools_enabled, "tools": [{"name": t.name, "description": t.description, "writes": t.writes} for t in tools]}
+    local_folders = settings.effective_workspace_type == WorkspaceType.PERSONAL and settings.agent_local_folders_enabled
+    tools = [
+        tool for tool in TOOLS.values()
+        if (local_folders or tool.name not in LOCAL_FOLDER_TOOLS)
+        and (not tool.writes or user.temporary_role is None)
+    ]
+    return {
+        "enabled": settings.agent_tools_enabled,
+        "local_folders": local_folders,
+        "tools": [{"name": t.name, "description": t.description, "writes": t.writes} for t in tools],
+    }
+
+
+# --- Local folder grants (Personal workspace only) -----------------------------------
+
+class GrantCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    path: str = Field(min_length=1, max_length=500)
+
+
+@app.get("/api/v1/me/local-folder-grants")
+def list_local_folder_grants(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    settings = get_settings()
+    if settings.effective_workspace_type != WorkspaceType.PERSONAL or not settings.agent_local_folders_enabled:
+        raise HTTPException(404, "Local folder access is not available")
+    grants = list_local_grants(db, user)
+    return {"grants": [grant_summary(g) for g in grants]}
+
+
+@app.post("/api/v1/me/local-folder-grants", status_code=201)
+def create_local_folder_grant(payload: GrantCreate, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    settings = get_settings()
+    if settings.effective_workspace_type != WorkspaceType.PERSONAL or not settings.agent_local_folders_enabled:
+        raise HTTPException(404, "Local folder access is not available")
+    from pathlib import Path
+    try:
+        grant = create_local_grant(db, user, payload.name, Path(payload.path))
+    except ToolError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    audit(db, user.username, "local_folder_grant_create", grant.name, request_id=request.state.request_id)
+    return grant_summary(grant)
+
+
+@app.delete("/api/v1/me/local-folder-grants/{grant_id}")
+def revoke_local_folder_grant(grant_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    settings = get_settings()
+    if settings.effective_workspace_type != WorkspaceType.PERSONAL or not settings.agent_local_folders_enabled:
+        raise HTTPException(404, "Local folder access is not available")
+    if not revoke_local_grant(db, user, grant_id):
+        raise HTTPException(404, "Grant not found")
+    audit(db, user.username, "local_folder_grant_revoke", str(grant_id), request_id=request.state.request_id)
+    return {"revoked": grant_id}
 
 
 @app.post("/api/v1/agent")
@@ -568,8 +676,40 @@ def run_assistant(payload: AgentRequest, request: Request, db: Session = Depends
                 audit(db, user.username, "content_quarantined", f"{x.document_id}:{x.filename}:{removed}", request_id=request.state.request_id)
             results.append({"document_id": x.document_id, "filename": x.filename, "chunk_id": x.chunk_id, "excerpt": excerpt, "score": round(x.score, 4)})
         return results
+
+    # Local folder callbacks (Personal workspace only)
+    list_folder_cb = None
+    search_files_cb = None
+    read_file_cb = None
+    prepare_edit_cb = None
+    if settings.effective_workspace_type == WorkspaceType.PERSONAL and settings.agent_local_folders_enabled:
+        def list_folder_cb(grant_id: int, path: str) -> list[dict]:
+            entries = local_list_folder(db, user, grant_id, path)
+            return [{"name": e.name, "rel_path": e.rel_path, "is_dir": e.is_dir, "size_bytes": e.size_bytes, "modified_at": e.modified_at} for e in entries]
+        def search_files_cb(grant_id: int, query: str, limit: int) -> list[dict]:
+            hits = local_search_files(db, user, grant_id, query, limit)
+            return [{"rel_path": h.rel_path, "line": h.line, "excerpt": h.excerpt} for h in hits]
+        def read_file_cb(grant_id: int, path: str, start_line: int, end_line: int | None) -> dict:
+            content = local_read_file(db, user, grant_id, path, start_line, end_line)
+            return {"rel_path": content.rel_path, "content": content.content, "encoding": content.encoding, "line_count": content.line_count, "truncated": content.truncated, "start_line": content.start_line, "end_line": content.end_line}
+        def prepare_edit_cb(grant_id: int, path: str, edits: list[dict]) -> tuple[str, str, str, str]:
+            return local_prepare_edit_proposal(db, user, grant_id, path, edits)
+
     def note(tool: str, ok: bool) -> None: audit(db, user.username, "agent_tool", tool, "success" if ok else "failure", request.state.request_id)
-    context = AgentContext(user_id=user.id, secret=settings.agent_secret, search=search, max_steps=settings.agent_max_steps, max_file_bytes=settings.agent_max_file_bytes, file_creation_enabled=user.temporary_role is None, on_tool=note)
+    context = AgentContext(
+        user_id=user.id,
+        secret=settings.agent_secret,
+        search=search,
+        max_steps=settings.agent_max_steps,
+        max_file_bytes=settings.agent_max_file_bytes,
+        file_creation_enabled=user.temporary_role is None,
+        local_folders_enabled=settings.effective_workspace_type == WorkspaceType.PERSONAL and settings.agent_local_folders_enabled,
+        on_tool=note,
+        list_folder=list_folder_cb,
+        search_files=search_files_cb,
+        read_file=read_file_cb,
+        prepare_edit_proposal=prepare_edit_cb,
+    )
     try:
         provider = llm_for(db, user)
         result = run_agent(provider, payload.message, [m.model_dump() for m in payload.history], context)
@@ -586,18 +726,43 @@ def approve_agent_action(payload: ApprovalIn, request: Request, db: Session = De
     """Carry out ONE action the assistant proposed, after the person saw it. Needs the signed token that came with the proposal."""
     settings = get_settings()
     if user.temporary_role is not None:
-        raise HTTPException(403, "Temporary accounts cannot create downloadable assistant files")
+        raise HTTPException(403, "Temporary accounts cannot create or edit assistant files")
     try:
         spec = TOOLS.get(payload.tool)
-        if spec is None or not spec.writes: raise ToolError("That action cannot be approved")
-        arguments = validate_arguments(payload.tool, payload.arguments.model_dump(), settings.agent_max_file_bytes)
-        verify_action(settings.agent_secret, payload.token, user.id, payload.tool, arguments)
-        row = save_user_file(db, user, arguments["filename"], arguments["content"])
+        if spec is None or not spec.writes:
+            raise ToolError("That action cannot be approved")
+        args_dict = payload.arguments.model_dump()
+        arguments = validate_arguments(payload.tool, args_dict, settings.agent_max_file_bytes)
+        if payload.tool == "edit_file":
+            if settings.effective_workspace_type != WorkspaceType.PERSONAL or not settings.agent_local_folders_enabled:
+                raise ToolError("Local folder access is not available")
+            signed = {**arguments, "base_sha256": payload.base_sha256, "result_sha256": payload.result_sha256}
+        else:
+            signed = arguments
+        verify_action(settings.agent_secret, payload.token, user.id, payload.tool, signed)
+
+        if payload.tool == "create_file":
+            row = save_user_file(db, user, arguments["filename"], arguments["content"])
+            audit(db, user.username, "agent_approve", row.filename, request_id=request.state.request_id)
+            return {"file": file_summary(row)}
+
+        elif payload.tool == "edit_file":
+            # The token is the one-time nonce: a replay finds the burned hash and is refused.
+            result_sha256, diff, _ = local_apply_file_edits(
+                db, user,
+                arguments["grant_id"],
+                arguments["path"],
+                arguments["edits"],
+                payload.base_sha256,
+                payload.token,
+                expected_result_sha256=payload.result_sha256,
+            )
+            audit(db, user.username, "agent_approve", f"edit_file:{arguments['path']}", request_id=request.state.request_id)
+            return {"edited": True, "path": arguments["path"], "diff": diff, "result_sha256": result_sha256}
+
     except ToolError as exc:
         audit(db, user.username, "agent_approve", payload.tool, "failure", request.state.request_id)
         raise HTTPException(422, str(exc)) from exc
-    audit(db, user.username, "agent_approve", row.filename, request_id=request.state.request_id)
-    return {"file": file_summary(row)}
 
 
 @app.get("/api/v1/me/files")

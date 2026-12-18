@@ -18,6 +18,10 @@ On a new installation, choose **Use Personal workspace on this computer** to cre
 
 For a shared server, follow [Shared Company workspace](company-server.md). The app itself does not expose a LAN port, and it never opens an external browser. Company sign-in uses a secure HttpOnly cookie between the desktop app and the HTTPS API, with a fixed app-origin allowlist and origin checks on cookie-authenticated writes. The Company server does not enable interactive web docs or serve the React interface; the installed app renders its own bundled interface.
 
+## Personal local folders
+
+In a **Personal** workspace the desktop app enables the assistant's local-folder feature (`CYBERSHADOW_AGENT_LOCAL_FOLDERS_ENABLED=1` for the bundled local service only). The Assistant panel shows **Local folders** with **Add folder**, which opens the native Windows folder picker — the assistant never receives an arbitrary absolute path. Grants are limited to 10 per account and can be revoked with a two-step confirmation. The assistant can list, search and read allow-listed text files inside a grant and can propose edits, but every edit shows its complete unified diff and is written only after **Apply edit**. Grants are refused for drive, Windows, Program Files, ProgramData, AppData (except temp), profile and network roots, links/junctions, hard-linked files, binary/non-UTF-8 files, secrets and build directories. The feature flag is refused at startup in a Company workspace, and the Company UI never shows the grants panel.
+
 ## Limits
 
 Electron disables renderer Node.js access, enables context isolation and sandboxing, denies new windows, and blocks navigation away from the app origin. The backend binds to loopback only. Windows cannot reliably prevent a user with access to the desktop from taking an operating-system screenshot; temporary account file restrictions remain enforced by the application’s backend and should not be described as screenshot-proof.

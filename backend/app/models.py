@@ -17,6 +17,8 @@ CHUNK_TEXT_DOMAIN = "chunks.text"
 CHUNK_EMBEDDING_DOMAIN = "chunks.embedding"
 USER_FILE_CONTENT_DOMAIN = "user_files.content"
 DOCUMENT_CHANGE_CONTENT_DOMAIN = "document_change_requests.content"
+LOCAL_FOLDER_GRANT_DOMAIN = "local_folder_grants.path"
+LOCAL_FOLDER_APPROVAL_NONCE_DOMAIN = "approval_nonces.nonce"
 SECURITY_SOURCE_PAYLOAD_DOMAIN = "security_source_records.raw_payload"
 SECURITY_FINDING_DESCRIPTION_DOMAIN = "security_findings.description"
 SECURITY_FINDING_EVIDENCE_DOMAIN = "security_findings.evidence"
@@ -1019,3 +1021,38 @@ class FirewallImportRun(Base):
     error: Mapped[str] = mapped_column(String(500), default="")
     started_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class LocalFolderGrant(Base):
+    """A user-granted local folder root the assistant may access in a Personal workspace.
+    Path is encrypted; the server re-validates containment on every access."""
+    __tablename__ = "local_folder_grants"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    path_encrypted: Mapped[str] = mapped_column("path", Text)
+    path_sha256: Mapped[str] = mapped_column(String(64), index=True)  # for revocation lookup without decrypt
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    @property
+    def path(self) -> str:
+        return decrypt_text(self.path_encrypted, LOCAL_FOLDER_GRANT_DOMAIN, _binding(self.id, "LocalFolderGrant"), strict=True) or ""
+
+    @path.setter
+    def path(self, value: str) -> None:
+        self.path_encrypted = encrypt_text(value, LOCAL_FOLDER_GRANT_DOMAIN, _binding(self.id, "LocalFolderGrant")) or ""
+        import hashlib
+        self.path_sha256 = hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+class ApprovalNonce(Base):
+    """A one-time nonce bound to an edit_file approval to prevent replay even if the file is reverted."""
+    __tablename__ = "approval_nonces"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nonce_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    tool: Mapped[str] = mapped_column(String(32), default="edit_file")
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

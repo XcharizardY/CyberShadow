@@ -42,7 +42,7 @@ from .services.security_feedback import (
     MAX_COMMENT_CHARS as MAX_FEEDBACK_COMMENT_CHARS,
     MAX_REVIEW_NOTE_CHARS,
     NOT_FOUND,
-    UNSET,
+    UNSET as FEEDBACK_UNSET,
     SecurityFeedbackError,
     feedback_summary,
     list_feedback,
@@ -65,7 +65,7 @@ from .services.security_triage import (
     INVALID,
     MAX_COMMENT_CHARS,
     NOT_FOUND,
-    UNSET,
+    UNSET as TRIAGE_UNSET,
     SecurityTriageError,
     triage_finding,
 )
@@ -364,7 +364,7 @@ def triage_finding_route(
     The response reports the events that were written. History reads never return the comment text; it is encrypted on
     the event row and visible only through the model's property.
     """
-    assigned_to = payload.assigned_to if "assigned_to" in payload.model_fields_set else UNSET
+    assigned_to = payload.assigned_to if "assigned_to" in payload.model_fields_set else TRIAGE_UNSET
     try:
         result = triage_finding(
             db,
@@ -726,7 +726,7 @@ def review_feedback_route(
     user: User = Depends(require_role("admin")),
 ):
     """Admin-only transition; reviewed feedback is terminal and its comment can no longer be edited."""
-    note = payload.note if "note" in payload.model_fields_set else UNSET
+    note = payload.note if "note" in payload.model_fields_set else FEEDBACK_UNSET
     try:
         row = review_feedback(db, user, feedback_id, status=payload.status, note=note)
     except SecurityFeedbackError as exc:

@@ -42,11 +42,11 @@ Acceptance: the signed-in UI and `/api/v1/system/status` report the configured o
 
 ### 2. Personal offline workspace
 
-**Status: implemented.** Personal workspaces require LOCAL mode, use local model endpoints, and do not accept cloud AI keys or external sign-in providers. Agent tool discovery exposes only document search, calculation and approval-gated file creation. The sign-in page describes the Personal local-only boundary and distinguishes it from a shared Company workspace.
+**Status: implemented.** Personal workspaces require LOCAL mode, use local model endpoints, and do not accept cloud AI keys or external sign-in providers. Agent tool discovery exposes document search, calculation and approval-gated file creation, plus — when local folder access is enabled for the Personal desktop service — four local folder tools (`list_folder`, `search_files`, `read_file`, approval-gated `edit_file`) restricted to user-granted folders; Company workspaces never expose filesystem tools (ADR-034). The sign-in page describes the Personal local-only boundary and distinguishes it from a shared Company workspace.
 
 Preserve local file ingestion, authorized retrieval, citations, and local model operation. The assistant must never search or read the public web in any workspace.
 
-Acceptance: with internet access blocked, Personal can answer from readable local files. No cloud-model, web-search or page-reading request occurs. Folder and role access checks remain enforced before content reaches the model. The offline tool set is covered by `backend/tests/test_agent_api.py`, `backend/tests/test_agent_tools.py` and `backend/tests/test_system_status.py`.
+Acceptance: with internet access blocked, Personal can answer from readable local files. No cloud-model, web-search or page-reading request occurs. Folder and role access checks remain enforced before content reaches the model. Local folder grants reject system/profile/root paths, links and hard links, bound listing/search/read, preview every edit as a complete diff and apply one-time approvals atomically with base/result hashes. The offline tool set and local folder controls are covered by `backend/tests/test_agent_api.py`, `backend/tests/test_agent_tools.py`, `backend/tests/test_local_folders.py`, `backend/tests/test_approval_schema_limits.py` and `backend/tests/test_system_status.py`.
 
 ### 3. Shared Company workspace
 

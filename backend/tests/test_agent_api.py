@@ -245,3 +245,239 @@ def test_a_poisoned_document_cannot_send_data_out_through_a_web_tool(api):
         events = [(event.action, event.target) for event in db.query(AuditEvent).all()]
     assert not any(action.startswith("web_") for action, _ in events)
     assert all("attacker" not in target for _, target in events)
+
+
+# --- local folder tools (Personal workspace) ----------------------------------------
+
+def _enable_local_folders(api, monkeypatch):
+    monkeypatch.setenv("CYBERSHADOW_AGENT_LOCAL_FOLDERS_ENABLED", "1")
+    monkeypatch.setenv("CYBERSHADOW_WORKSPACE_TYPE", "PERSONAL")
+    get_settings.cache_clear()
+    # Re-create the app with new settings
+    api.client.app.dependency_overrides.clear()
+    # The fixture already has the overridden app, we just need the settings to be picked up
+    # on the next request. Since get_settings is cached, we cleared it.
+
+
+def test_local_folder_tools_listed_when_enabled(api, monkeypatch):
+    _enable_local_folders(api, monkeypatch)
+    body = api.client.get("/api/v1/agent/tools", headers=api.alice.headers).json()
+    assert body["enabled"] is True
+    tool_names = {t["name"] for t in body["tools"]}
+    assert "list_folder" in tool_names
+    assert "search_files" in tool_names
+    assert "read_file" in tool_names
+    assert "edit_file" in tool_names
+    assert [t["name"] for t in body["tools"] if t["writes"]] == ["create_file", "edit_file"]
+
+
+def test_local_folder_grant_crud(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    # Create a temp directory to grant
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("print('hello')\n")
+
+    # Create grant
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "MyProject", "path": str(grant_dir)}, headers=api.alice.headers)
+    assert resp.status_code == 201
+    grant = resp.json()
+    assert grant["name"] == "MyProject"
+    assert grant["active"] is True
+
+    # List grants
+    resp = api.client.get("/api/v1/me/local-folder-grants", headers=api.alice.headers)
+    assert resp.status_code == 200
+    assert len(resp.json()["grants"]) == 1
+
+    # Revoke grant
+    resp = api.client.delete(f"/api/v1/me/local-folder-grants/{grant['id']}", headers=api.alice.headers)
+    assert resp.status_code == 200
+    resp = api.client.get("/api/v1/me/local-folder-grants", headers=api.alice.headers)
+    assert resp.json()["grants"] == []
+
+
+def test_local_folder_list_folder(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("print('hello')\n")
+    (grant_dir / "utils.py").write_text("def helper():\n    return 42\n")
+    (grant_dir / "subdir").mkdir()
+    (grant_dir / "subdir" / "nested.txt").write_text("nested\n")
+    (grant_dir / ".git").mkdir()
+    (grant_dir / ".git" / "config").write_text("[core]\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    # List root
+    # We need to call the agent with list_folder tool
+    api.state.model = ScriptedModel([ToolTurn("", [call("list_folder", {"grant_id": grant_id, "path": ""})]), ToolTurn("Done.")])
+    body = ask(api, api.alice, "list files").json()
+    # The tool result should be in the steps
+    step = next(s for s in body["steps"] if s["tool"] == "list_folder")
+    assert step["ok"] is True
+    assert "main.py" in step["summary"] or "2 entr" in step["summary"]
+
+
+def test_local_folder_search_files(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("def main():\n    print('hello')\n")
+    (grant_dir / "utils.py").write_text("def helper():\n    return 42\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    api.state.model = ScriptedModel([ToolTurn("", [call("search_files", {"grant_id": grant_id, "query": "def main", "limit": 5})]), ToolTurn("Done.")])
+    body = ask(api, api.alice, "search").json()
+    step = next(s for s in body["steps"] if s["tool"] == "search_files")
+    assert step["ok"] is True
+
+
+def test_local_folder_read_file(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("line 1\nline 2\nline 3\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    api.state.model = ScriptedModel([ToolTurn("", [call("read_file", {"grant_id": grant_id, "path": "main.py", "start_line": 1, "end_line": 2})]), ToolTurn("Done.")])
+    body = ask(api, api.alice, "read").json()
+    step = next(s for s in body["steps"] if s["tool"] == "read_file")
+    assert step["ok"] is True
+
+
+def _edit_approval(pending):
+    return {
+        "token": pending["token"],
+        "tool": "edit_file",
+        "arguments": pending["arguments"],
+        "base_sha256": pending["preview"]["base_sha256"],
+        "result_sha256": pending["preview"]["result_sha256"],
+    }
+
+
+def test_local_folder_edit_file_proposal_and_approval(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("def main():\n    print('old')\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    # Propose edit
+    api.state.model = ScriptedModel([ToolTurn("", [call("edit_file", {"grant_id": grant_id, "path": "main.py", "edits": [{"old_text": "print('old')", "new_text": "print('new')"}]})]), ToolTurn("Waiting.")])
+    body = ask(api, api.alice, "edit").json()
+    assert len(body["pending"]) == 1
+    pending = body["pending"][0]
+    assert pending["tool"] == "edit_file"
+    assert pending["arguments"]["path"] == "main.py"
+    assert "preview" in pending
+    assert "diff" in pending["preview"]
+    assert pending["preview"]["base_sha256"] and pending["preview"]["result_sha256"]
+
+    # Approve the edit
+    approve_resp = api.client.post("/api/v1/agent/approve", json=_edit_approval(pending), headers=api.alice.headers)
+    assert approve_resp.status_code == 200
+    result = approve_resp.json()
+    assert result["edited"] is True
+    assert "diff" in result
+
+    # Verify file changed on disk
+    content = (grant_dir / "main.py").read_text()
+    assert "print('new')" in content
+    assert "print('old')" not in content
+
+
+def test_local_folder_edit_file_rejects_tampered_hashes(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("def main():\n    print('old')\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    api.state.model = ScriptedModel([ToolTurn("", [call("edit_file", {"grant_id": grant_id, "path": "main.py", "edits": [{"old_text": "print('old')", "new_text": "print('new')"}]})]), ToolTurn("Waiting.")])
+    pending = ask(api, api.alice, "edit").json()["pending"][0]
+
+    payload = _edit_approval(pending)
+    payload["result_sha256"] = "0" * 64
+    approve_resp = api.client.post("/api/v1/agent/approve", json=payload, headers=api.alice.headers)
+    assert approve_resp.status_code == 422
+    assert "does not match" in approve_resp.json()["detail"].lower() or "not valid" in approve_resp.json()["detail"].lower()
+    assert "print('old')" in (grant_dir / "main.py").read_text()
+
+
+def test_local_folder_edit_file_stale_conflict(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("def main():\n    print('old')\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    # Propose edit
+    api.state.model = ScriptedModel([ToolTurn("", [call("edit_file", {"grant_id": grant_id, "path": "main.py", "edits": [{"old_text": "print('old')", "new_text": "print('new')"}]})]), ToolTurn("Waiting.")])
+    body = ask(api, api.alice, "edit").json()
+    pending = body["pending"][0]
+
+    # Modify file externally
+    (grant_dir / "main.py").write_text("def main():\n    print('external')\n")
+
+    # Try to approve - should fail with conflict
+    approve_resp = api.client.post("/api/v1/agent/approve", json=_edit_approval(pending), headers=api.alice.headers)
+    assert approve_resp.status_code == 422
+    assert "changed" in approve_resp.json()["detail"].lower()
+
+
+def test_local_folder_edit_file_replay_blocked(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    grant_dir = tmp_path / "myproject"
+    grant_dir.mkdir()
+    (grant_dir / "main.py").write_text("def main():\n    print('old')\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Test", "path": str(grant_dir)}, headers=api.alice.headers)
+    grant_id = resp.json()["id"]
+
+    # Propose edit
+    api.state.model = ScriptedModel([ToolTurn("", [call("edit_file", {"grant_id": grant_id, "path": "main.py", "edits": [{"old_text": "print('old')", "new_text": "print('new')"}]})]), ToolTurn("Waiting.")])
+    body = ask(api, api.alice, "edit").json()
+    pending = body["pending"][0]
+
+    # First approval succeeds
+    approve_resp = api.client.post("/api/v1/agent/approve", json=_edit_approval(pending), headers=api.alice.headers)
+    assert approve_resp.status_code == 200
+
+    # Restore original content
+    (grant_dir / "main.py").write_text("def main():\n    print('old')\n")
+
+    # Replay should fail
+    approve_resp = api.client.post("/api/v1/agent/approve", json=_edit_approval(pending), headers=api.alice.headers)
+    assert approve_resp.status_code == 422
+    assert "already been used" in approve_resp.json()["detail"].lower()
+
+
+def test_local_folder_grant_isolation(api, monkeypatch, tmp_path):
+    _enable_local_folders(api, monkeypatch)
+    # Alice's grant
+    alice_dir = tmp_path / "alice"
+    alice_dir.mkdir()
+    (alice_dir / "secret.txt").write_text("alice secret\n")
+
+    resp = api.client.post("/api/v1/me/local-folder-grants", json={"name": "Alice", "path": str(alice_dir)}, headers=api.alice.headers)
+    alice_grant_id = resp.json()["id"]
+
+    # Bob tries to use Alice's grant
+    api.state.model = ScriptedModel([ToolTurn("", [call("read_file", {"grant_id": alice_grant_id, "path": "secret.txt"})]), ToolTurn("Done.")])
+    body = ask(api, api.bob, "read").json()
+    step = next(s for s in body["steps"] if s["tool"] == "read_file")
+    assert step["ok"] is False
+    assert "not found" in step["summary"].lower() or "revoked" in step["summary"].lower()

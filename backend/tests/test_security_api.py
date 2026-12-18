@@ -877,6 +877,45 @@ def test_feedback_summary_and_review_are_admin_only_and_review_is_terminal(env, 
     assert canary not in audit_text and f"feedback {feedback_id} resolved" in audit_text
 
 
+def test_feedback_review_omitted_note_keeps_the_saved_note(env, monkeypatch):
+    answer_id, _ = _ask_answer_id(env, monkeypatch)
+    created = _feedback(env, answer_id, rating="incorrect", reason="wrong_fact")
+    assert created.status_code == 200
+    feedback_id = created.json()["id"]
+
+    saved_note = "Patch id verified against the vendor bulletin."
+    reviewing = env.client.post(
+        f"/api/v1/security/feedback/{feedback_id}/review",
+        headers=_headers(env, "admin"),
+        json={"status": "reviewing", "note": saved_note},
+    )
+    assert reviewing.status_code == 200
+    # Omitting `note` preserves the saved review note; only an explicit note/null changes it.
+    resolved = env.client.post(
+        f"/api/v1/security/feedback/{feedback_id}/review",
+        headers=_headers(env, "admin"),
+        json={"status": "resolved"},
+    )
+    assert resolved.status_code == 200 and resolved.json()["status"] == "resolved"
+    row = _get(env, "/feedback/review", who="admin", status="resolved").json()["feedback"][0]
+    assert row["id"] == feedback_id and row["review_note"] == saved_note
+
+    cleared_answer, _ = _ask_answer_id(env, monkeypatch)
+    second = _feedback(env, cleared_answer, rating="incorrect", reason="wrong_fact").json()["id"]
+    assert env.client.post(
+        f"/api/v1/security/feedback/{second}/review",
+        headers=_headers(env, "admin"),
+        json={"status": "reviewing", "note": saved_note},
+    ).status_code == 200
+    assert env.client.post(
+        f"/api/v1/security/feedback/{second}/review",
+        headers=_headers(env, "admin"),
+        json={"status": "resolved", "note": None},
+    ).status_code == 200
+    rows = {item["id"]: item for item in _get(env, "/feedback/review", who="admin", status="resolved").json()["feedback"]}
+    assert rows[second]["review_note"] is None
+
+
 # --- advisory document links -----------------------------------------------------------------------------------
 
 def test_advisory_document_link_is_admin_only_and_validates_the_document(env):

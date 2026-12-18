@@ -14,20 +14,17 @@
     "desktop:package": "npm run desktop:install-runtime && npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/build_desktop.ps1"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
     "@electron/packager": "^20.3.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.1",
     "electron": "^45.4.1",
     "typescript": "7.0.2",
-    "vite": "8.3.6"
+    "vite": "8.4.4"
   },
   "allowScripts": {
     "electron@45.4.1": true

@@ -1,0 +1,20 @@
+# Dependency image for Linux test runs. The checkout is mounted read-only at runtime; nothing from the
+# repository is baked in except the hash-locked dependency list.
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Some repository tests invoke git while inspecting the checkout or checkpoint policy.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --home-dir /tmp --shell /usr/sbin/nologin tester
+
+COPY backend/requirements-dev.lock /tmp/requirements-dev.lock
+RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements-dev.lock \
+    && rm /tmp/requirements-dev.lock
+
+WORKDIR /workspace
+USER tester

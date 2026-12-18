@@ -10,6 +10,8 @@ import sys
 import pytest
 
 os.environ.setdefault("CYBERSHADOW_JWT_SECRET", "test-only-secret-" + "x" * 32)
+# Tests must never open the operator's live data/cybershadow.db (and the Linux runner deliberately hides it).
+os.environ.setdefault("CYBERSHADOW_DATABASE_URL", "sqlite:///:memory:")
 
 
 @pytest.fixture(autouse=True)

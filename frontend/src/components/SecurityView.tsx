@@ -4,6 +4,7 @@ import type { ViewerTarget } from '../api';
 import type { SecurityStatus as SecurityScopeStatus } from '../securityTypes';
 import { FindingsTable } from './FindingsTable';
 import { SecurityAsk } from './SecurityAsk';
+import { SecurityFeedbackReview } from './SecurityFeedbackReview';
 import { SecurityImport } from './SecurityImport';
 import { SecurityStatus } from './SecurityStatus';
 
@@ -14,15 +15,15 @@ type Props = {
   onOpenDoc: (target: ViewerTarget) => void;
 };
 
-type Section = 'ask' | 'findings' | 'status' | 'import';
+type Section = 'ask' | 'findings' | 'status' | 'review' | 'import';
 
-/** Shell for the Security tab: scoped Q&A, the risk-ordered findings queue, data status, and administrator-only import. */
+/** Shell for the Security tab: scoped Q&A, the risk-ordered findings queue, data status, and administrator-only review and import. */
 export function SecurityView({ status, isAdmin, onRefreshStatus, onOpenDoc }: Props) {
   const [section, setSection] = useState<Section>('ask');
 
-  // A role change can remove the import screen while it is open.
+  // A role change can remove an administrator screen while it is open.
   useEffect(() => {
-    if (!isAdmin && section === 'import') setSection('status');
+    if (!isAdmin && (section === 'import' || section === 'review')) setSection('status');
   }, [isAdmin, section]);
 
   return (
@@ -31,7 +32,7 @@ export function SecurityView({ status, isAdmin, onRefreshStatus, onOpenDoc }: Pr
         <h2>Security workspace</h2>
         <p className="console-note">
           Ask and the findings queue cover only records your account can read. The queue is ordered by risk-v1 and explains
-          each score. Import is administrator-only and cannot change a finding.
+          each score. Feedback review and import are administrator-only and cannot change a finding.
         </p>
         <div className="segmented security-nav" role="group" aria-label="Security workspace sections">
           <button type="button" aria-pressed={section === 'ask'} onClick={() => setSection('ask')}>
@@ -43,6 +44,11 @@ export function SecurityView({ status, isAdmin, onRefreshStatus, onOpenDoc }: Pr
           <button type="button" aria-pressed={section === 'status'} onClick={() => setSection('status')}>
             Status
           </button>
+          {isAdmin && (
+            <button type="button" aria-pressed={section === 'review'} onClick={() => setSection('review')}>
+              Review
+            </button>
+          )}
           {isAdmin && (
             <button type="button" aria-pressed={section === 'import'} onClick={() => setSection('import')}>
               Import
@@ -63,6 +69,7 @@ export function SecurityView({ status, isAdmin, onRefreshStatus, onOpenDoc }: Pr
           onGoImport={() => setSection('import')}
         />
       )}
+      {section === 'review' && isAdmin && <SecurityFeedbackReview />}
       {section === 'import' && isAdmin && (
         <SecurityImport onImported={onRefreshStatus} onGoStatus={() => setSection('status')} />
       )}

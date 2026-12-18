@@ -455,6 +455,53 @@ export type SecurityFeedback = {
   created_at: string;
 };
 
+export type SecurityFeedbackReviewStatus = 'reviewing' | 'resolved' | 'dismissed';
+
+export type SecurityFeedbackReviewItem = {
+  id: number;
+  answer_id: string;
+  rating: SecurityFeedbackRating;
+  reason: SecurityFeedbackReason | null;
+  comment: string | null;
+  status: SecurityFeedbackStatus;
+  submitted_by: string;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+};
+
+export type SecurityFeedbackSummary = {
+  total: number;
+  open: number;
+  reviewed: number;
+  by_rating: Record<SecurityFeedbackRating, number>;
+  by_reason: Record<SecurityFeedbackReason, number>;
+  by_status: Record<SecurityFeedbackStatus, number>;
+};
+
+export type SecurityFeedbackQueue = {
+  feedback: SecurityFeedbackReviewItem[];
+  total_visible: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+  next_offset: number | null;
+};
+
+export type SecurityFeedbackReviewRequest = {
+  status: SecurityFeedbackReviewStatus;
+  /** Omitted keeps a note saved by an earlier `reviewing` transition. */
+  note?: string;
+};
+
+export type SecurityFeedbackReviewResult = {
+  id: number;
+  status: SecurityFeedbackStatus;
+  reviewed_by: string;
+  reviewed_at: string;
+};
+
 export type SecurityAskResponse = {
   /** The persisted trace id; null when tracing is unavailable. Feedback needs this id. */
   answer_id: string | null;

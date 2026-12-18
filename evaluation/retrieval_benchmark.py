@@ -38,8 +38,6 @@ from app.rag import serialize
 from app.services import retrieval as retrieval_service
 from app.storage_crypto import encrypt_text
 
-ROOT = Path(__file__).resolve().parent
-TEMP_ROOT = ROOT.parent / "tmp"
 DEFAULT_CHUNKS = 2_000
 DEFAULT_DIMENSIONS = 768
 DEFAULT_BATCH_SIZES = (1, 64, 512)
@@ -97,8 +95,7 @@ def storage_mode(encrypted: bool):
 @contextmanager
 def database():
     """A disposable on-disk SQLite database. On-disk keeps the corpus out of the measured Python heap."""
-    TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="retrieval-benchmark-", dir=TEMP_ROOT) as directory:
+    with TemporaryDirectory(prefix="retrieval-benchmark-") as directory:
         engine = create_engine(f"sqlite:///{Path(directory) / 'benchmark.db'}", connect_args={"check_same_thread": False})
         Base.metadata.create_all(engine)
         session = sessionmaker(bind=engine, autoflush=False, autocommit=False)()

@@ -16,11 +16,15 @@ Only Caddy publishes ports to the internet. It obtains and renews the HTTPS cert
 1. Copy `deploy/company/.env.company.example` to `deploy/company/.env.company` and set `CYBERSHADOW_DOMAIN` to your DNS name.
 2. Generate four different random secrets, each at least 32 characters, for `CYBERSHADOW_JWT_SECRET`, `CYBERSHADOW_AGENT_APPROVAL_SECRET`, `CYBERSHADOW_STORAGE_ENCRYPTION_SECRET`, and `CYBERSHADOW_SQLITE_ENCRYPTION_SECRET`. For example, run `openssl rand -base64 48` four times on the server. Keep these secrets in a protected password manager and in a separate recovery backup. The two encryption secrets are required to read the database and encrypted document data after a restore.
 3. Set a unique first administrator password in `CYBERSHADOW_BOOTSTRAP_ADMIN_PASSWORD`. Company employees join by invitation; there is no public self-registration setting.
-4. Start the services from the repository root:
+4. Build the images and deliberately initialize the database once, then start the services from the repository root:
 
    ```sh
-   docker compose --env-file deploy/company/.env.company -f deploy/company/docker-compose.yml up -d --build
+   docker compose --env-file deploy/company/.env.company -f deploy/company/docker-compose.yml build
+   docker compose --env-file deploy/company/.env.company -f deploy/company/docker-compose.yml run --rm --no-deps api python -m app.init_db
+   docker compose --env-file deploy/company/.env.company -f deploy/company/docker-compose.yml up -d
    ```
+
+   Normal API startup refuses a missing database, so a wrong volume or environment cannot silently create an empty Company store. Keep one API process per Company deployment: the request gate and per-client limits are process-wide, and Uvicorn is capped at 64 concurrent connections. Running multiple API workers would multiply both limits.
 
 5. Download the models inside the private Ollama service:
 
