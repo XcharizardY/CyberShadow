@@ -124,7 +124,7 @@ function proposalStatus(tool: Proposal['tool'], decision: Decision | undefined):
   return { label: 'Failed', tone: 'bad' };
 }
 
-function ProposalCard({ proposal, decision, onDecide }: { proposal: Proposal; decision: Decision | undefined; onDecide: (proposal: Proposal, approve: boolean) => void }) {
+function ProposalCard({ proposal, decision, deciding, onDecide }: { proposal: Proposal; decision: Decision | undefined; deciding: boolean; onDecide: (proposal: Proposal, approve: boolean) => void }) {
   const status = proposalStatus(proposal.tool, decision);
 
   if (proposal.tool === 'create_file') {
@@ -144,8 +144,10 @@ function ProposalCard({ proposal, decision, onDecide }: { proposal: Proposal; de
         <pre className="assistant-proposal-content" tabIndex={0} aria-label={`Contents of ${filename}`}>{content}</pre>
         {decision === undefined && (
           <div className="assistant-actions">
-            <button type="button" className="assistant-primary" onClick={() => onDecide(proposal, true)}>Create file</button>
-            <button type="button" className="ghost" onClick={() => onDecide(proposal, false)}>Decline</button>
+            <button type="button" className="assistant-primary" disabled={deciding} onClick={() => onDecide(proposal, true)}>
+              {deciding ? 'Creating…' : 'Create file'}
+            </button>
+            <button type="button" className="ghost" disabled={deciding} onClick={() => onDecide(proposal, false)}>Decline</button>
           </div>
         )}
         {decision === 'approved' && <p className="assistant-decision ok">Created. Find it under My files.</p>}
@@ -185,8 +187,12 @@ function ProposalCard({ proposal, decision, onDecide }: { proposal: Proposal; de
       )}
       {decision === undefined && (
         <div className="assistant-actions">
-          {diff && <button type="button" className="assistant-primary" onClick={() => onDecide(proposal, true)}>Apply edit</button>}
-          <button type="button" className="ghost" onClick={() => onDecide(proposal, false)}>Decline</button>
+          {diff && (
+            <button type="button" className="assistant-primary" disabled={deciding} onClick={() => onDecide(proposal, true)}>
+              {deciding ? 'Applying…' : 'Apply edit'}
+            </button>
+          )}
+          <button type="button" className="ghost" disabled={deciding} onClick={() => onDecide(proposal, false)}>Decline</button>
         </div>
       )}
       {decision === 'approved' && <p className="assistant-decision ok">Applied. The file has been updated.</p>}
@@ -197,9 +203,10 @@ function ProposalCard({ proposal, decision, onDecide }: { proposal: Proposal; de
   );
 }
 
-function Message({ turn, decisions, onDecide, onOpenDoc }: {
+function Message({ turn, decisions, decidingTokens, onDecide, onOpenDoc }: {
   turn: Turn;
   decisions: Record<string, Decision>;
+  decidingTokens: Record<string, boolean>;
   onDecide: (proposal: Proposal, approve: boolean) => void;
   onOpenDoc?: (target: ViewerTarget) => void;
 }) {
@@ -218,7 +225,15 @@ function Message({ turn, decisions, onDecide, onOpenDoc }: {
         </ul>
       )}
       <p className="assistant-answer">{turn.content}</p>
-      {reply?.pending.map((proposal) => <ProposalCard key={proposal.token} proposal={proposal} decision={decisions[proposal.token]} onDecide={onDecide} />)}
+      {reply?.pending.map((proposal) => (
+        <ProposalCard
+          key={proposal.token}
+          proposal={proposal}
+          decision={decisions[proposal.token]}
+          deciding={decidingTokens[proposal.token] === true}
+          onDecide={onDecide}
+        />
+      ))}
       {reply && reply.sources.length > 0 && (
         <details className="assistant-sources">
           <summary>{reply.sources.length} source{reply.sources.length === 1 ? '' : 's'}</summary>
@@ -260,10 +275,16 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [grants, setGrants] = useState<LocalGrant[]>([]);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [decidingTokens, setDecidingTokens] = useState<Record<string, boolean>>({});
   const [armed, setArmed] = useState<number | null>(null);
   const [grantArmed, setGrantArmed] = useState<number | null>(null);
+  const [removingFileId, setRemovingFileId] = useState<number | null>(null);
+  const [revokingGrantId, setRevokingGrantId] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
   const logEnd = useRef<HTMLDivElement | null>(null);
+  const decidingRef = useRef<Set<string>>(new Set());
+  const fileArmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const grantArmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadFiles = useCallback(async () => {
     try {
@@ -293,7 +314,12 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
       .catch((e: unknown) => { if (!cancelled) { setEnabled(false); setError(errorText(e)); } });
     void loadFiles();
     void loadGrants();
-    return () => { cancelled = true; abort.current?.abort(); };
+    return () => {
+      cancelled = true;
+      abort.current?.abort();
+      if (fileArmTimer.current !== null) clearTimeout(fileArmTimer.current);
+      if (grantArmTimer.current !== null) clearTimeout(grantArmTimer.current);
+    };
   }, [loadFiles, loadGrants]);
 
   useEffect(() => { logEnd.current?.scrollIntoView?.({ block: 'end' }); }, [turns, busy]);
@@ -328,10 +354,13 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
   };
 
   const decide = async (proposal: Proposal, approve: boolean) => {
+    if (decidingRef.current.has(proposal.token)) return;
     if (!approve) {
       setDecisions((previous) => ({ ...previous, [proposal.token]: 'declined' }));
       return;
     }
+    decidingRef.current.add(proposal.token);
+    setDecidingTokens((previous) => ({ ...previous, [proposal.token]: true }));
     setError('');
     try {
       const body = proposal.tool === 'edit_file'
@@ -355,21 +384,41 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
         setDecisions((previous) => ({ ...previous, [proposal.token]: 'failed' }));
       }
       setError(msg);
+    } finally {
+      decidingRef.current.delete(proposal.token);
+      setDecidingTokens((previous) => {
+        if (!(proposal.token in previous)) return previous;
+        const next = { ...previous };
+        delete next[proposal.token];
+        return next;
+      });
     }
   };
 
   const removeFile = async (file: FileInfo) => {
+    if (removingFileId === file.id) return;
     if (armed !== file.id) {
+      if (fileArmTimer.current !== null) clearTimeout(fileArmTimer.current);
       setArmed(file.id);
-      window.setTimeout(() => setArmed((was) => (was === file.id ? null : was)), 4500);
+      fileArmTimer.current = setTimeout(() => {
+        fileArmTimer.current = null;
+        setArmed((was) => (was === file.id ? null : was));
+      }, 4500);
       return;
     }
+    if (fileArmTimer.current !== null) {
+      clearTimeout(fileArmTimer.current);
+      fileArmTimer.current = null;
+    }
     setArmed(null);
+    setRemovingFileId(file.id);
     try {
       await request(`/api/v1/me/files/${file.id}`, { method: 'DELETE' });
       await loadFiles();
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setRemovingFileId((current) => (current === file.id ? null : current));
     }
   };
 
@@ -395,18 +444,30 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
   };
 
   const revokeGrant = async (grant: LocalGrant) => {
+    if (revokingGrantId === grant.id) return;
     if (grantArmed !== grant.id) {
+      if (grantArmTimer.current !== null) clearTimeout(grantArmTimer.current);
       setGrantArmed(grant.id);
-      window.setTimeout(() => setGrantArmed((was) => (was === grant.id ? null : was)), 4500);
+      grantArmTimer.current = setTimeout(() => {
+        grantArmTimer.current = null;
+        setGrantArmed((was) => (was === grant.id ? null : was));
+      }, 4500);
       return;
     }
+    if (grantArmTimer.current !== null) {
+      clearTimeout(grantArmTimer.current);
+      grantArmTimer.current = null;
+    }
     setGrantArmed(null);
+    setRevokingGrantId(grant.id);
     setError('');
     try {
       await request(`/api/v1/me/local-folder-grants/${grant.id}`, { method: 'DELETE' });
       await loadGrants();
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setRevokingGrantId((current) => (current === grant.id ? null : current));
     }
   };
 
@@ -434,7 +495,14 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
           {turns.length > 0 && (
             <div className="assistant-log" role="log" aria-live="polite">
               {turns.map((turn, index) => (
-                <Message key={index} turn={turn} decisions={decisions} onDecide={(proposal, approve) => void decide(proposal, approve)} onOpenDoc={onOpenDoc} />
+                <Message
+                  key={index}
+                  turn={turn}
+                  decisions={decisions}
+                  decidingTokens={decidingTokens}
+                  onDecide={(proposal, approve) => void decide(proposal, approve)}
+                  onOpenDoc={onOpenDoc}
+                />
               ))}
               {busy && (
                 <p className="assistant-working">
@@ -547,10 +615,11 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
                           <button
                             type="button"
                             className={'ghost' + (grantArmed === grant.id ? ' assistant-armed' : '')}
+                            disabled={revokingGrantId === grant.id}
                             onClick={() => void revokeGrant(grant)}
                             aria-label={grantArmed === grant.id ? `Confirm revoking access to ${grant.name}` : `Revoke access to ${grant.name}`}
                           >
-                            {grantArmed === grant.id ? 'Confirm revoke' : 'Revoke access'}
+                            {revokingGrantId === grant.id ? 'Revoking…' : grantArmed === grant.id ? 'Confirm revoke' : 'Revoke access'}
                           </button>
                         </span>
                       </div>
@@ -592,10 +661,11 @@ export function Assistant({ onOpenDoc, restrictDownloads = false }: { onOpenDoc?
                       <button
                         type="button"
                         className={'ghost' + (armed === file.id ? ' assistant-armed' : '')}
+                        disabled={removingFileId === file.id}
                         aria-label={armed === file.id ? `Confirm deleting ${file.filename}` : `Delete ${file.filename}`}
                         onClick={() => void removeFile(file)}
                       >
-                        {armed === file.id ? 'Confirm delete' : 'Delete'}
+                        {removingFileId === file.id ? 'Deleting…' : armed === file.id ? 'Confirm delete' : 'Delete'}
                       </button>
                     </span>
                   </li>

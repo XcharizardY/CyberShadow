@@ -362,6 +362,50 @@ def test_read_file_invalid(db_session, sample_repo):
         read_file(db, user, grant.id, "binary.exe")
 
 
+def test_read_file_empty_and_normalized_path(db_session, sample_repo):
+    db, user = db_session
+    grant = create_grant(db, user, "Repo", sample_repo)
+    (sample_repo / "empty.txt").write_text("", encoding="utf-8")
+
+    empty = read_file(db, user, grant.id, "empty.txt")
+    assert empty.rel_path == "empty.txt"
+    assert empty.content == ""
+    assert empty.line_count == 0
+    assert empty.start_line == 1
+    assert empty.end_line == 0
+    assert empty.truncated is False
+
+    with pytest.raises(ToolError, match="beyond end of file"):
+        read_file(db, user, grant.id, "empty.txt", start_line=2)
+
+    normalized = read_file(db, user, grant.id, "src\\main.py")
+    assert normalized.rel_path == "src/main.py"
+
+
+def test_read_file_byte_truncation_reports_accurate_end_line_and_valid_utf8(db_session, sample_repo):
+    db, user = db_session
+    grant = create_grant(db, user, "Repo", sample_repo)
+    # 80 lines of 1000 2-byte UTF-8 chars (~160 KB total, well below 500 KB max_file_bytes, above 100 KB MAX_READ_BYTES).
+    line_text = ("é" * 1000) + "\n"
+    (sample_repo / "wide.txt").write_text(line_text * 80, encoding="utf-8")
+
+    window = read_file(db, user, grant.id, "wide.txt", start_line=1, end_line=80)
+    assert window.truncated is True
+    assert window.line_count == 80
+    assert len(window.content.encode("utf-8")) <= MAX_READ_BYTES
+    actual_lines = len(window.content.splitlines())
+    assert actual_lines > 0
+    assert window.end_line == actual_lines
+
+    # Single line exceeding MAX_READ_BYTES must still decode cleanly without dropping UTF-8 bytes mid-char.
+    (sample_repo / "single_long.txt").write_text("é" * 60_000, encoding="utf-8")
+    single = read_file(db, user, grant.id, "single_long.txt", start_line=1, end_line=1)
+    assert single.truncated is True
+    assert single.end_line == 1
+    assert len(single.content.encode("utf-8")) <= MAX_READ_BYTES
+    assert set(single.content) == {"é"}
+
+
 # ---- Edit application tests -----------------------------------------------------
 
 def test_apply_edits_basic():

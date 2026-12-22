@@ -82,3 +82,24 @@ def test_admission_ignores_non_api_paths():
         assert seen == ["/health"]
 
     asyncio.run(scenario())
+
+
+def test_admission_503_preserves_desktop_cors_headers(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.config import get_settings
+    from app.main import app, request_gate
+
+    monkeypatch.setenv("CYBERSHADOW_MAX_CONCURRENT_REQUESTS", "1")
+    get_settings.cache_clear()
+    entered = request_gate.try_enter(1)
+    assert entered is True
+    try:
+        client = TestClient(app, raise_server_exceptions=False)
+        response = client.get("/api/v1/auth/providers", headers={"Origin": "cybershadow://app"})
+        assert response.status_code == 503
+        assert response.headers.get("access-control-allow-origin") == "cybershadow://app"
+        assert response.headers.get("access-control-allow-credentials") == "true"
+    finally:
+        request_gate.leave()
+        get_settings.cache_clear()

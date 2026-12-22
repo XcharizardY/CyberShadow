@@ -227,14 +227,6 @@ def _has_link_component(path: Path) -> bool:
     return False
 
 
-def _canonical_root(path: Path) -> Path:
-    """Return the real, case-normalized root with no symlinks/junctions."""
-    try:
-        return Path(os.path.realpath(path))
-    except OSError:
-        return path.resolve()
-
-
 def _validate_grant_root(path: Path) -> Path:
     """Validate a user-granted folder root. Returns canonical root or raises ToolError."""
     if not path.is_absolute():
@@ -567,12 +559,23 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _truncate_utf8(raw: bytes, limit: int) -> str:
+    """Slice UTF-8 bytes at or below `limit` without splitting a multi-byte character."""
+    if len(raw) <= limit:
+        return raw.decode("utf-8")
+    end = limit
+    while end > 0 and (raw[end] & 0xC0) == 0x80:
+        end -= 1
+    return raw[:end].decode("utf-8")
+
+
 def read_file(db: Session, user: User, grant_id: int, rel_path: str, start_line: int = 1, end_line: int | None = None) -> FileContent:
     """Read a bounded window (1-indexed lines). Returns UTF-8 text with LF newlines, never binary."""
     grant_root = get_grant_root(db, user, grant_id)
     if not grant_root:
         raise ToolError("Grant not found or revoked")
-    target = _resolve_within_grant(grant_root, rel_path)
+    normalized_rel = _validate_relative_path(rel_path)
+    target = _resolve_within_grant(grant_root, normalized_rel)
     if not target.exists() or not target.is_file():
         raise ToolError("File not found")
     if not _is_allowed_extension(target):
@@ -581,6 +584,18 @@ def read_file(db: Session, user: User, grant_id: int, rel_path: str, start_line:
     _, text, _, _ = _read_source(target)
     lines = _normalize_newlines(text).splitlines(keepends=True)
     total_lines = len(lines)
+    if total_lines == 0:
+        if start_line > 1:
+            raise ToolError("Start line beyond end of file")
+        return FileContent(
+            rel_path=normalized_rel,
+            content="",
+            encoding="utf-8",
+            line_count=0,
+            truncated=False,
+            start_line=1,
+            end_line=0,
+        )
     start = max(1, start_line) - 1
     if start >= total_lines:
         raise ToolError("Start line beyond end of file")
@@ -592,20 +607,30 @@ def read_file(db: Session, user: User, grant_id: int, rel_path: str, start_line:
         raise ToolError("Invalid line range")
 
     window = lines[start:end]
-    content = "".join(window)
-    encoded = content.encode("utf-8")
-    truncated = start > 0 or end < total_lines
-    if len(encoded) > MAX_READ_BYTES:
-        content = encoded[:MAX_READ_BYTES].decode("utf-8", "ignore")
-        truncated = True
+    collected: list[str] = []
+    byte_count = 0
+    byte_truncated = False
+    for line in window:
+        line_bytes = line.encode("utf-8")
+        if byte_count + len(line_bytes) > MAX_READ_BYTES:
+            if not collected:
+                collected.append(_truncate_utf8(line_bytes, MAX_READ_BYTES))
+            byte_truncated = True
+            break
+        collected.append(line)
+        byte_count += len(line_bytes)
+
+    content = "".join(collected)
+    actual_end = start + len(collected)
+    truncated = byte_truncated or start > 0 or actual_end < total_lines
     return FileContent(
-        rel_path=rel_path,
+        rel_path=normalized_rel,
         content=content,
         encoding="utf-8",
         line_count=total_lines,
         truncated=truncated,
         start_line=start + 1,
-        end_line=end,
+        end_line=actual_end,
     )
 
 

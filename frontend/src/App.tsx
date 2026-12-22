@@ -247,6 +247,12 @@ export default function App() {
     }
     setSignedIn(false);
     setUser(null);
+    setStatus(null);
+    setAi(null);
+    setQuery('');
+    setViewer(null);
+    setPendingChatRoomKey(null);
+    chatNotificationCursors.current.clear();
     setChatUnreadCount(0);
     setDocs([]);
     setSecurityStatus(null);

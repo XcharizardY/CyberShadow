@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { call, type Doc, type ViewerTarget } from '../api';
 import { Icon } from '../icons';
-import { MAX_CHAT_DOCUMENT_LINKS, MAX_CHAT_DOCUMENT_RESULTS, searchChatDocuments, toggleChatDocumentSelection } from '../chat-document-picker.mjs';
+import { MAX_CHAT_DOCUMENT_LINKS, MAX_CHAT_DOCUMENT_RESULTS, pruneChatDocumentSelection, searchChatDocuments, toggleChatDocumentSelection } from '../chat-document-picker.mjs';
 
 type ChatRoom = { id: number; kind: 'group' | 'direct'; name: string; unread_count: number };
 type ChatPerson = { id: number; username: string };
@@ -80,6 +80,10 @@ export function ChatView({ docs, currentUsername, onOpenDoc, requestedRoomKey, o
     setDocumentSearch('');
     setDocumentPickerOpen(false);
   }, [activeKey]);
+
+  useEffect(() => {
+    setDocumentIds((current) => pruneChatDocumentSelection(current, docs));
+  }, [docs]);
 
   useEffect(() => {
     let cancelled = false;

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   searchChatDocuments,
   toggleChatDocumentSelection,
+  pruneChatDocumentSelection,
   MAX_CHAT_DOCUMENT_LINKS,
 } = require('../src/chat-document-picker.mjs');
 
@@ -54,4 +55,11 @@ test('composer link cap is bounded at ten documents', () => {
   const selected = Array.from({ length: MAX_CHAT_DOCUMENT_LINKS }, (_, index) => index + 1);
   assert.deepEqual(toggleChatDocumentSelection(selected, 11), selected);
   assert.deepEqual(toggleChatDocumentSelection(selected, 10), selected.filter((id) => id !== 10));
+});
+
+test('selection prunes removed or unreadable document ids while preserving reference when unchanged', () => {
+  const initial = [1, 3];
+  assert.equal(pruneChatDocumentSelection(initial, docs), initial);
+  assert.deepEqual(pruneChatDocumentSelection([1, 99, 3], docs), [1, 3]);
+  assert.deepEqual(pruneChatDocumentSelection([2], []), []);
 });

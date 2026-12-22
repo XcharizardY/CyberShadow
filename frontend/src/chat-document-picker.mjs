@@ -7,6 +7,13 @@ export function toggleChatDocumentSelection(selected, documentId) {
   return [...selected, documentId];
 }
 
+export function pruneChatDocumentSelection(selected, documents) {
+  if (selected.length === 0) return selected;
+  const available = new Set(documents.map((document) => document.id));
+  const pruned = selected.filter((id) => available.has(id));
+  return pruned.length === selected.length ? selected : pruned;
+}
+
 export function searchChatDocuments(documents, query, limit = MAX_CHAT_DOCUMENT_RESULTS) {
   const needle = String(query || '').trim().toLocaleLowerCase();
   const matches = documents

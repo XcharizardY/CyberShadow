@@ -176,7 +176,14 @@ class UploadBodyLimitMiddleware:
         await send({"type": "http.response.body", "body": body})
 
 
+request_gate = RequestGate()
 app.add_middleware(UploadBodyLimitMiddleware)
+app.add_middleware(
+    AdmissionMiddleware,
+    gate=request_gate,
+    limit_provider=lambda: get_settings().max_concurrent_requests,
+)
+# Register CORS outside admission so 503 backpressure responses still carry desktop CORS headers.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["cybershadow://app"],
@@ -184,16 +191,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     expose_headers=["Content-Disposition", "X-Export-Rows", "X-Export-Total", "X-Export-Truncated", "X-Request-ID"],
-)
-
-
-
-
-request_gate = RequestGate()
-app.add_middleware(
-    AdmissionMiddleware,
-    gate=request_gate,
-    limit_provider=lambda: get_settings().max_concurrent_requests,
 )
 
 
